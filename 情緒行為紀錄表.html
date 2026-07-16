@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情緒與行為觀察紀錄表</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>情緒與行為觀察綜合紀錄表</h1>
+            <p class="subtitle">瑞翔社區日間作業所</p>
+        </header>
+
+        <div class="nav-links" style="margin-bottom: 20px; display: flex; gap: 15px;">
+            <a href="index.html" class="active" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid var(--primary-color);">填寫綜合紀錄表</a>
+            <a href="records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">資料庫紀錄</a>
+            <a href="dashboard.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">AI 分析儀表板</a>
+            <a href="assessment.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">接案評估表</a>
+            <a href="assessment-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">評估表紀錄庫</a>
+        </div>
+
+        <form id="recordForm">
+            <!-- 一、基本資料 -->
+            <section class="card">
+                <h2>一、基本資料</h2>
+                <div class="form-group">
+                    <label for="serviceTarget">服務對象</label>
+                    <input type="text" id="serviceTarget" placeholder="輸入服務對象姓名" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="recordDate">日期</label>
+                        <input type="date" id="recordDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="recorder">紀錄人員</label>
+                        <input type="text" id="recorder" placeholder="填表人姓名" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>時段</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="timeSlot" value="上午"><span>上午</span></label>
+                        <label><input type="radio" name="timeSlot" value="下午"><span>下午</span></label>
+                        <label><input type="radio" name="timeSlot" value="全日"><span>全日</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>事發地點</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="location" value="作業區"><span>作業區</span></label>
+                        <label><input type="radio" name="location" value="廚房"><span>廚房</span></label>
+                        <label><input type="radio" name="location" value="廁所"><span>廁所</span></label>
+                        <label><input type="radio" name="location" value="其他" id="locOtherRadio"><span>其他</span></label>
+                    </div>
+                    <input type="text" id="locationOther" class="hidden-input" placeholder="請註明其他地點">
+                </div>
+            </section>
+
+            <!-- 二、今天到所狀況 -->
+            <section class="card">
+                <h2>二、今天到所狀況</h2>
+                <div class="form-group">
+                    <label>整體情緒</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="overallEmotion" value="穩定開心"><span>😁 穩定開心</span></label>
+                        <label><input type="radio" name="overallEmotion" value="在支持/引導下穩定"><span>😌 在支持/引導下穩定</span></label>
+                        <label><input type="radio" name="overallEmotion" value="有點不安"><span>😟 有點不安</span></label>
+                        <label><input type="radio" name="overallEmotion" value="非常不穩定"><span>😡 非常不穩定</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>今天觀察到的狀況（可複選）</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" name="observed" value="哭泣"><span>哭泣</span></label>
+                        <label><input type="checkbox" name="observed" value="大笑/興奮跳舞"><span>大笑/興奮跳舞</span></label>
+                        <label><input type="checkbox" name="observed" value="情緒起伏大"><span>情緒起伏大</span></label>
+                        <label><input type="checkbox" name="observed" value="無法坐定"><span>無法坐定</span></label>
+                        <label><input type="checkbox" name="observed" value="干擾同學"><span>干擾同學</span></label>
+                        <label><input type="checkbox" name="observed" value="講話聲音很大"><span>講話聲音很大</span></label>
+                        <label><input type="checkbox" name="observed" value="不願意上課"><span>不願意上課</span></label>
+                        <label><input type="checkbox" name="observed" value="對支持者說不好聽的話"><span>對支持者說不好聽的話</span></label>
+                        <label><input type="checkbox" name="observed" value="其他" id="obsOtherCheckbox"><span>其他</span></label>
+                    </div>
+                    <input type="text" id="observedOther" class="hidden-input" placeholder="請註明其他狀況">
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>大叫紀錄</label>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span>大叫次數：</span>
+                        <input type="number" id="screamCount" placeholder="0" min="0" style="width: 80px;">
+                        <span>次，發生在什麼課程：</span>
+                        <input type="text" id="className" placeholder="如：園藝課（選填）" style="width: 200px;">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 三、作業時段表現 -->
+            <section class="card">
+                <h2>三、作業時段表現</h2>
+                
+                <div class="performance-table">
+                    <div class="perf-row header">
+                        <div>時段</div>
+                        <div>坐定情形</div>
+                        <div>作業參與度</div>
+                        <div>與同學互動</div>
+                    </div>
+                    
+                    <div class="perf-row">
+                        <div class="label">上午</div>
+                        <div>
+                            <select name="morningSit">
+                                <option value="">請選擇</option>
+                                <option value="能坐定">能坐定</option>
+                                <option value="常起身">常起身</option>
+                                <option value="完全無法坐">完全無法坐</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select name="morningPart">
+                                <option value="">請選擇</option>
+                                <option value="參與">參與</option>
+                                <option value="部分">部分</option>
+                                <option value="完全不參與">完全不參與</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select name="morningInteract">
+                                <option value="">請選擇</option>
+                                <option value="良好">良好</option>
+                                <option value="有干擾">有干擾</option>
+                                <option value="需介入">需介入</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="perf-row">
+                        <div class="label">下午</div>
+                        <div>
+                            <select name="afternoonSit">
+                                <option value="">請選擇</option>
+                                <option value="能坐定">能坐定</option>
+                                <option value="常起身">常起身</option>
+                                <option value="完全無法坐">完全無法坐</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select name="afternoonPart">
+                                <option value="">請選擇</option>
+                                <option value="參與">參與</option>
+                                <option value="部分">部分</option>
+                                <option value="完全不參與">完全不參與</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select name="afternoonInteract">
+                                <option value="">請選擇</option>
+                                <option value="良好">良好</option>
+                                <option value="有干擾">有干擾</option>
+                                <option value="需介入">需介入</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 四、支持者今天怎麼做？ -->
+            <section class="card">
+                <h2>四、支持者策略與補充</h2>
+                <div class="form-group">
+                    <label>使用的策略（可複選）</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" name="strategy" value="口頭安撫"><span>口頭安撫 (我看到你了)</span></label>
+                        <label><input type="checkbox" name="strategy" value="給予空間冷靜"><span>給予空間冷靜</span></label>
+                        <label><input type="checkbox" name="strategy" value="轉移注意力"><span>轉移注意力 (換活動)</span></label>
+                        <label><input type="checkbox" name="strategy" value="調整任務難度"><span>調整任務難度</span></label>
+                        <label><input type="checkbox" name="strategy" value="通知家屬"><span>通知家屬</span></label>
+                        <label><input type="checkbox" name="strategy" value="聯絡督導"><span>聯絡督導</span></label>
+                        <label><input type="checkbox" name="strategy" value="其他" id="strategyOtherCheckbox"><span>其他</span></label>
+                    </div>
+                    <input type="text" id="strategyOther" class="hidden-input" placeholder="請註明其他策略">
+                </div>
+
+                <div class="form-group">
+                    <label>今天的效果如何？</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="effect" value="有效"><span>有效，情緒稍微穩定</span></label>
+                        <label><input type="radio" name="effect" value="部分有效"><span>部分有效</span></label>
+                        <label><input type="radio" name="effect" value="效果不明顯"><span>效果不明顯，持續整天</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="todayNote">今天特別想記錄的事情</label>
+                    <textarea id="todayNote" rows="2" placeholder="有才填寫..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="tomorrowNote">明天需要注意的事</label>
+                    <textarea id="tomorrowNote" rows="2" placeholder="有才填寫..."></textarea>
+                </div>
+            </section>
+
+            <!-- 五、重大行為 ABC 紀錄 (折疊式) -->
+            <section class="card" style="border: 2px solid #ddd; background-color: #fafafa;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 style="margin: 0; color: #444;">五、重大行為 ABC 詳細紀錄</h2>
+                    <label class="switch">
+                        <input type="checkbox" id="toggleAbcBtn">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <p class="hint" style="margin-top: 5px;">（今天有發生特殊行為或重大事件時，請開啟此開關以填寫）</p>
+
+                <div id="abcDetailedSection" style="display: none; margin-top: 20px; border-top: 1px dashed #ccc; padding-top: 20px;">
+                    <div class="form-group">
+                        <label>行為問題類別 (請直接輸入分類名稱)</label>
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1; margin-right: 10px;">
+                                <label for="catA" style="font-size: 0.9em; color: #666;">A類</label>
+                                <input type="text" id="catA" placeholder="例如: 破壞物品">
+                            </div>
+                            <div class="form-group" style="flex: 1; margin-right: 10px;">
+                                <label for="catB" style="font-size: 0.9em; color: #666;">B類</label>
+                                <input type="text" id="catB" placeholder="(選填)">
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label for="catC" style="font-size: 0.9em; color: #666;">C類</label>
+                                <input type="text" id="catC" placeholder="(選填)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 style="color:var(--primary-color); margin-top:20px;">A. 情境與前事</h3>
+                    <div class="form-group">
+                        <label for="abcTime">發生時間</label>
+                        <input type="time" id="abcTime">
+                    </div>
+                    <div class="form-group">
+                        <label for="antecedentType">前事類別</label>
+                        <select id="antecedentType" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px;">
+                            <option value="立即">立即</option>
+                            <option value="遙遠">遙遠</option>
+                            <option value="隱含">隱含</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="antecedentDesc">前事描述 (要求、請求、阻止、修正、轉換、干擾...)</label>
+                        <textarea id="antecedentDesc" rows="2" placeholder="發生之前，個案的周遭環境發生什麼事？"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="precursorDesc">先兆 (服務對象本身的活動或表情)</label>
+                        <textarea id="precursorDesc" rows="2" placeholder="例如口中唸唸有詞，嘟起嘴巴，來回踱步..."></textarea>
+                    </div>
+
+                    <h3 style="color:var(--primary-color); margin-top:20px;">B. 標的行為</h3>
+                    <div class="form-group">
+                        <label for="behaviorDesc">行為描述 (具體指出問題發生的情況)</label>
+                        <textarea id="behaviorDesc" rows="2" placeholder="例如用手打人兩下、大聲哭叫..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="duration">持續時間</label>
+                            <input type="text" id="duration" placeholder="例如 5分鐘, 30分鐘">
+                        </div>
+                        <div class="form-group">
+                            <label for="intensity">強度</label>
+                            <select id="intensity" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 4px;">
+                                <option value="輕度">輕度</option>
+                                <option value="中度">中度</option>
+                                <option value="重度">重度</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h3 style="color:var(--primary-color); margin-top:20px;">C. 處理方式與結果</h3>
+                    <div class="form-group">
+                        <label>處理方式 (可複選)</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="handlingMethod" value="給予關注"><span>給予關注</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="轉移注意"><span>轉移注意</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="制止行為"><span>制止行為</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="保護約束"><span>保護約束</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="要求道歉/賠償"><span>要求道歉/賠償</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="忽視"><span>忽視</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="安撫"><span>安撫</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="隔離"><span>隔離</span></label>
+                            <label><input type="checkbox" name="handlingMethod" value="其它" id="handlingOtherCheckbox"><span>其它</span></label>
+                        </div>
+                        <input type="text" id="handlingOther" class="hidden-input" placeholder="請註明其他處理方式">
+                    </div>
+
+                    <div class="form-group">
+                        <label>結果 (服務對象接受處理後的反應)</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="result" value="恢復平靜"><span>恢復平靜</span></label>
+                            <label><input type="radio" name="result" value="情緒不悅"><span>情緒不悅</span></label>
+                            <label><input type="radio" name="result" value="繼續行為"><span>繼續行為</span></label>
+                            <label><input type="radio" name="result" value="哭泣"><span>哭泣</span></label>
+                            <label><input type="radio" name="result" value="道歉/賠償"><span>道歉/賠償</span></label>
+                            <label><input type="radio" name="result" value="其它" id="resultOtherRadio"><span>其它</span></label>
+                        </div>
+                        <input type="text" id="resultOther" class="hidden-input" placeholder="請註明其他結果">
+                    </div>
+
+                    <h3 style="color:var(--primary-color); margin-top:20px;">功能分析 (假設)</h3>
+                    <div class="form-group">
+                        <label>是在表達想要「獲得」：</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="functionGain" value="外在:想要的人事物"><span>外在:想要的人事物</span></label>
+                            <label><input type="checkbox" name="functionGain" value="外在:引人注意"><span>外在:引人注意</span></label>
+                            <label><input type="checkbox" name="functionGain" value="內在:喜歡的感官/感覺"><span>內在:喜歡的感官/感覺</span></label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>是在表達想「逃避」或「發洩」：</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="functionEscape" value="外在:要求、指令、威脅壓力"><span>外在:要求、指令、威脅壓力等</span></label>
+                            <label><input type="checkbox" name="functionEscape" value="內在:討厭的內在感覺"><span>內在:討厭的內在感覺</span></label>
+                            <label><input type="checkbox" name="functionEscape" value="內在:不舒服的感官感覺"><span>內在:不舒服的感官感覺</span></label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="actions">
+                <button type="button" class="btn-primary" id="saveBtn">儲存綜合紀錄</button>
+            </div>
+            
+            <p class="footer-note">此表單為內部紀錄文件，請妥善保存。</p>
+        </form>
+    </div>
+
+    <script src="script.js"></script>
+    <style>
+        /* Switch switch component style */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+        }
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+        input:focus + .slider {
+            box-shadow: 0 0 1px var(--primary-color);
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        .slider.round {
+            border-radius: 24px;
+        }
+        .slider.round:before {
+            border-radius: 50%;
+        }
+    </style>
+</body>
+</html>
