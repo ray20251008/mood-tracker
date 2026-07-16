@@ -1,0 +1,4066 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級會議紀錄（易讀版智慧設計系統）</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* 全域變數與主題設計 */
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-header: #1e293b;
+            --sidebar-border: rgba(255, 255, 255, 0.08);
+            --sidebar-text: #f8fafc;
+            --sidebar-text-muted: #94a3b8;
+            
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-light: rgba(99, 102, 241, 0.1);
+            
+            --bg-canvas: #f1f5f9;
+            --primary-group: #4f46e5;      /* 團體多數決：皇家藍/紫 */
+            --primary-group-light: #e0e7ff;
+            --primary-self: #ea580c;       /* 個人決定：活潑橘 */
+            --primary-self-light: #ffedd5;
+            --primary-teal: #0d9488;       /* 點心票選：莫蘭迪綠 */
+            --primary-teal-light: #ccfbf1;
+            --text-dark: #0f172a;
+            --border-color: #cbd5e1;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        
+            --primary-purple: #8b5cf6;      /* 生活公約：紫色 */
+            --primary-purple-light: #f5f3ff;
+            --primary-amber: #d97706;       /* 桌遊票選：琥珀色 */
+            --primary-amber-light: #fef3c7;
+            --primary-emerald: #059669;     /* 打掃工作：翡翠綠 */
+            --primary-emerald-light: #ecfdf5;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 雙欄式佈局 */
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* 左側編輯面板 */
+        .editor-sidebar {
+            width: 420px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            border-right: 1px solid var(--sidebar-border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 10;
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background-color: var(--sidebar-header);
+            border-bottom: 1px solid var(--sidebar-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-header h2 span {
+            font-size: 12px;
+            background-color: var(--accent-color);
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        /* 頁籤控制 */
+        .sidebar-tabs {
+            display: flex;
+            background-color: #111827;
+            border-bottom: 1px solid var(--sidebar-border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            color: var(--sidebar-text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            color: #fff;
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        .tab-btn.active {
+            color: #fff;
+            border-bottom-color: var(--accent-color);
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        /* 編輯面板內容區 */
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* 編輯器群組與表單元件 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--sidebar-text-muted);
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            background-color: #1e293b;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        /* 草稿列表與操作 */
+        .draft-card {
+            background-color: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .draft-card:hover {
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .draft-card.active {
+            border-color: var(--accent-color);
+            background-color: rgba(99, 102, 241, 0.15);
+        }
+
+        .draft-title {
+            font-weight: 700;
+            font-size: 16px;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .draft-meta {
+            font-size: 12px;
+            color: var(--sidebar-text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .draft-actions {
+            margin-top: 10px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .btn-action-small {
+            background: none;
+            border: none;
+            color: var(--sidebar-text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.1s;
+        }
+
+        .btn-action-small:hover {
+            background-color: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        .btn-action-delete:hover {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        /* 儲存草稿控制區 */
+        .draft-ops {
+            padding: 20px;
+            border-top: 1px solid var(--sidebar-border);
+            background-color: var(--sidebar-header);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* 右側畫布區域 */
+        .main-canvas {
+            flex-grow: 1;
+            height: 100vh;
+            overflow-y: auto;
+            background-color: var(--bg-canvas);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 頂部固定工具列 */
+        .canvas-toolbar {
+            background-color: #fff;
+            padding: 15px 30px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            z-index: 5;
+            position: sticky;
+            top: 0;
+        }
+
+        .canvas-toolbar .toolbar-left h3 {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+
+        .canvas-toolbar .toolbar-left p {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .toolbar-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* 按鈕視覺樣式 */
+        .btn-premium {
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-premium-primary {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #4f46e5 100%);
+            color: #fff;
+        }
+
+        .btn-premium-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-premium-secondary {
+            background-color: #0f172a;
+            color: #fff;
+        }
+
+        .btn-premium-secondary:hover {
+            background-color: #1e293b;
+            transform: translateY(-1px);
+        }
+
+        .btn-premium-word {
+            background-color: #0284c7;
+            color: #fff;
+        }
+
+        .btn-premium-word:hover {
+            background-color: #0369a1;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-premium-danger {
+            background-color: #ef4444;
+            color: #fff;
+        }
+
+        .btn-premium-danger:hover {
+            background-color: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-premium-outline {
+            background-color: transparent;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            box-shadow: none;
+        }
+
+        .btn-premium-outline:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        /* A4 紙張列印排版 */
+        .a4-viewport {
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .page-container {
+            width: 210mm;
+            min-height: 297mm;
+            background-color: #fff;
+            padding: 25mm 20mm;
+            box-shadow: var(--shadow-lg);
+            border-radius: 8px;
+            position: relative;
+            box-sizing: border-box;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .page-container:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* 標題區域與雙線 */
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 5px double var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 38px;
+            font-weight: 900;
+            margin: 0 0 10px 0;
+            color: #0f172a;
+            letter-spacing: 3px;
+        }
+
+        /* 會議基本資料表格 */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        .info-table td {
+            border: 2px solid var(--border-color);
+            padding: 10px 14px;
+            font-size: 17px;
+            width: 35%;
+        }
+
+        .info-label {
+            background-color: #f1f5f9;
+            font-weight: bold;
+            color: #334155;
+            text-align: center;
+            width: 15% !important;
+        }
+
+        /* 提案標題區 */
+        .proposal-header {
+            background-color: #0f172a;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 21px;
+            font-weight: bold;
+            margin-top: 25px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-input-inline {
+            background: transparent !important;
+            border: none !important;
+            color: white !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+            font-family: inherit !important;
+            outline: none !important;
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .badge-input-inline {
+            background: transparent !important;
+            border: none !important;
+            color: white !important;
+            font-size: inherit !important;
+            font-weight: inherit !important;
+            font-family: inherit !important;
+            outline: none !important;
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        /* 區塊副標：多數決 / 個人決定 */
+        .section-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            font-size: 19px;
+            font-weight: bold;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            color: white;
+        }
+
+        .badge-group {
+            background-color: var(--primary-group);
+        }
+
+        .badge-self {
+            background-color: var(--primary-self);
+            margin-top: 25px;
+        }
+
+        .section-desc {
+            font-size: 17px;
+            color: #475569;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        /* 核心表格樣式 */
+        .record-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .record-table th, .record-table td {
+            border: 3px solid var(--border-color);
+            padding: 16px;
+            vertical-align: middle;
+        }
+
+        /* 欄寬控制 */
+        .col-visual {
+            width: 32%;
+            background-color: #f8fafc;
+        }
+
+        .col-option {
+            width: 68%;
+        }
+
+        /* 圖卡容器 */
+        .visual-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .visual-icon {
+            width: 70px;
+            height: 70px;
+            background-color: white;
+            border: 3px solid #cbd5e1;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .visual-text {
+            font-size: 20px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        /* 勾選清單樣式 */
+        .option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 19px;
+            cursor: pointer;
+            user-select: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.15s;
+            border: 2px solid transparent;
+        }
+
+        .option-item:hover {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        .checkbox-custom {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #64748b;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: transparent;
+            font-weight: bold;
+            flex-shrink: 0;
+            transition: all 0.15s;
+            background-color: white;
+        }
+
+        /* 勾選狀態 */
+        .option-item.checked .checkbox-custom {
+            border-color: var(--primary-group);
+            background-color: var(--primary-group-light);
+            color: var(--primary-group);
+            transform: scale(1.05);
+        }
+
+        /* 輸入框底線 */
+        .input-line {
+            border: none;
+            border-bottom: 2px solid #64748b;
+            font-size: 19px;
+            padding: 2px 8px;
+            width: 180px;
+            outline: none;
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary-self);
+            background: transparent;
+            transition: border-color 0.2s;
+        }
+
+        .input-line:focus {
+            border-bottom-color: var(--accent-color);
+        }
+
+        /* 整合型選項行內輸入框 */
+        .option-input-inline {
+            border: none;
+            border-bottom: 1px dashed #94a3b8;
+            font-size: 19px;
+            font-weight: bold;
+            color: #0f172a;
+            background: transparent;
+            outline: none;
+            flex-grow: 1;
+            max-width: 280px;
+            padding: 2px 6px;
+            transition: all 0.2s;
+            border-radius: 4px;
+        }
+        .option-input-inline:hover {
+            background-color: rgba(99, 102, 241, 0.05);
+            border-bottom-color: var(--accent-color);
+        }
+        .option-input-inline:focus {
+            border-bottom: 2px solid var(--accent-color);
+            background-color: #fff;
+        }
+
+        /* 行內編輯按鈕與樣式 */
+        .btn-inline-edit, .btn-inline-delete {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 4px 6px;
+            font-size: 14px;
+            color: #94a3b8;
+            transition: all 0.2s;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-inline-edit {
+            margin-left: auto;
+        }
+        .btn-inline-edit:hover {
+            color: var(--accent-color);
+            background-color: rgba(99, 102, 241, 0.1);
+        }
+        .btn-inline-delete:hover {
+            color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+        .btn-inline-add {
+            background-color: transparent;
+            border: 1px dashed #cbd5e1;
+            color: #475569;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            margin-top: 6px;
+        }
+        .btn-inline-add:hover {
+            border-color: var(--primary-group);
+            color: var(--primary-group);
+            background-color: var(--primary-group-light);
+        }
+
+        .food-title-input {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0f172a;
+            border: none;
+            border-bottom: 1px dashed #94a3b8;
+            background: transparent;
+            text-align: center;
+            outline: none;
+            width: 90%;
+            margin-bottom: 12px;
+            padding: 2px;
+            transition: all 0.2s;
+            border-radius: 4px;
+        }
+        .food-title-input:hover {
+            background-color: rgba(13, 148, 136, 0.05);
+            border-bottom-color: var(--primary-teal);
+        }
+        .food-title-input:focus {
+            border-bottom: 2px solid var(--primary-teal);
+            background-color: #fff;
+        }
+
+        /* 4個學生自決卡片排版 */
+        .personal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .personal-card {
+            border: 3px solid var(--primary-self);
+            border-radius: 12px;
+            padding: 14px;
+            background-color: #fffaf7;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .personal-card-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--primary-self);
+            border-bottom: 2px dashed #ffedd5;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .personal-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .personal-field input {
+            flex-grow: 1;
+            font-size: 16px;
+            padding: 2px 6px;
+        }
+
+        /* 提案二：點心投票與分工 */
+        .food-vote-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .food-card {
+            border: 3px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background-color: white;
+            position: relative;
+        }
+
+        .food-card:hover {
+            border-color: var(--primary-teal);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .food-card.selected {
+            border-color: var(--primary-teal);
+            background-color: var(--primary-teal-light);
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15);
+        }
+
+        .food-emoji {
+            font-size: 50px;
+            margin-bottom: 8px;
+        }
+
+        .food-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #0f172a;
+        }
+
+        .food-card .option-item {
+            justify-content: center;
+            pointer-events: none;
+            padding: 4px;
+            margin: 0 auto;
+            width: 80%;
+        }
+
+        .food-card.selected .checkbox-custom {
+            border-color: var(--primary-teal);
+            background-color: white;
+            color: var(--primary-teal);
+        }
+
+        /* 分工表格 */
+        .division-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .division-table th, .division-table td {
+            border: 3px solid var(--border-color);
+            padding: 14px;
+        }
+
+        .division-table th {
+            background-color: #f1f5f9;
+            font-size: 19px;
+            font-weight: bold;
+            width: 32%;
+            text-align: left;
+        }
+
+        .division-role-subtitle {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: normal;
+            margin-top: 4px;
+        }
+
+        /* 友善提示區 */
+        .tip-box {
+            background-color: #fffbeb;
+            border-left: 5px solid #f59e0b;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            font-size: 15px;
+            line-height: 1.5;
+            margin-top: 20px;
+            color: #92400e;
+        }
+
+        /* 手機板滑動按鈕 */
+        .floating-toggle {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
+            font-size: 24px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 文字編輯模式特殊樣式 */
+        .edit-mode-active [contenteditable="true"] {
+            outline: 2px dashed var(--accent-color) !important;
+            outline-offset: 4px;
+            cursor: text;
+        }
+        .edit-mode-active [contenteditable="true"]:hover {
+            background-color: var(--accent-light);
+        }
+
+
+        /* Proposal 3, 4, 5 Cards and Tables */
+        .rule-card {
+            border: 3px solid var(--primary-purple);
+            border-radius: 12px;
+            padding: 14px;
+            background-color: var(--primary-purple-light);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .rule-card-title {
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--primary-purple);
+            border-bottom: 2px dashed #ddd6fe;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rule-card-desc {
+            font-size: 16px;
+            font-weight: bold;
+            color: #374151;
+        }
+        .game-card {
+            border: 3px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background-color: white;
+            position: relative;
+        }
+        .game-card:hover {
+            border-color: var(--primary-amber);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .game-card.selected {
+            border-color: var(--primary-amber);
+            background-color: var(--primary-amber-light);
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.15);
+        }
+        .game-card.selected .checkbox-custom {
+            border-color: var(--primary-amber);
+            background-color: white;
+            color: var(--primary-amber);
+        }
+        .game-emoji {
+            font-size: 50px;
+            margin-bottom: 8px;
+        }
+        .game-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #0f172a;
+        }
+        .game-card .option-item {
+            justify-content: center;
+            pointer-events: none;
+            padding: 4px;
+            margin: 0 auto;
+            width: 80%;
+        }
+        .game-title-input {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0f172a;
+            border: none;
+            border-bottom: 1px dashed #94a3b8;
+            background: transparent;
+            text-align: center;
+            outline: none;
+            width: 90%;
+            margin-bottom: 12px;
+            padding: 2px;
+            transition: all 0.2s;
+            border-radius: 4px;
+        }
+        .game-title-input:hover {
+            background-color: rgba(217, 119, 6, 0.05);
+            border-bottom-color: var(--primary-amber);
+        }
+        .game-title-input:focus {
+            border-bottom: 2px solid var(--primary-amber);
+            background-color: #fff;
+        }
+
+        /* 強制分頁樣式 */
+        .forced-page-break {
+            page-break-before: always !important;
+            break-before: page !important;
+        }
+
+        /* 避免表格與方塊在列印時被切成兩半 */
+        .record-table, 
+        .personal-grid,
+        .personal-card,
+        .food-vote-container, 
+        .food-card,
+        .division-table,
+        .tip-box,
+        .rule-card,
+        .game-card {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        /* --- 列印縮放（緊湊版）額外 CSS --- */
+        .print-compact .page-container {
+            padding: 12mm 12mm !important;
+        }
+        .print-compact .header {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+        }
+        .print-compact .header h1 {
+            font-size: 30px;
+        }
+        .print-compact .info-table,
+        .print-compact .record-table,
+        .print-compact .division-table {
+            margin-bottom: 12px;
+        }
+        .print-compact .info-table td,
+        .print-compact .record-table th,
+        .print-compact .record-table td,
+        .print-compact .division-table th,
+        .print-compact .division-table td {
+            padding: 8px 12px !important;
+            font-size: 16px !important;
+        }
+        .print-compact .visual-icon {
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+        }
+        .print-compact .visual-text {
+            font-size: 17px;
+        }
+        .print-compact .option-item {
+            font-size: 16px;
+            padding: 4px 8px;
+            gap: 8px;
+        }
+        .print-compact .checkbox-custom {
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+        }
+        .print-compact .proposal-header {
+            margin-top: 12px;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            font-size: 18px;
+        }
+        .print-compact .section-badge {
+            font-size: 16px;
+            padding: 6px 12px;
+            margin-bottom: 8px;
+        }
+        .print-compact .badge-self {
+            margin-top: 12px;
+        }
+        .print-compact .section-desc {
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .print-compact .food-vote-container {
+            gap: 12px;
+        }
+        .print-compact .food-emoji {
+            font-size: 36px;
+        }
+        .print-compact .food-title {
+            font-size: 17px;
+            margin-bottom: 6px;
+        }
+        .print-compact .tip-box {
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        /* 緊湊間距：學生卡片額外縮放 */
+        .print-compact .personal-grid {
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .print-compact .personal-card {
+            padding: 8px 10px;
+            gap: 6px;
+        }
+        .print-compact .personal-card-title {
+            font-size: 15px;
+            margin-bottom: 2px;
+        }
+        .print-compact .personal-field {
+            font-size: 14px;
+            gap: 6px;
+        }
+        .print-compact .personal-field input {
+            font-size: 14px;
+        }
+        .print-compact .rule-card {
+            padding: 8px 10px !important;
+            gap: 6px !important;
+        }
+        .print-compact .rule-card-title {
+            font-size: 16px !important;
+            margin-bottom: 2px !important;
+        }
+        .print-compact .rule-card-desc {
+            font-size: 13px !important;
+        }
+        .print-compact .game-card {
+            padding: 10px !important;
+        }
+        .print-compact .game-emoji {
+            font-size: 36px !important;
+        }
+        .print-compact .game-title {
+            font-size: 17px !important;
+            margin-bottom: 6px !important;
+        }
+
+        /* 響應式佈局調整 */
+        @media (max-width: 1100px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .editor-sidebar {
+                width: 100%;
+                height: 40%;
+                border-right: none;
+                border-bottom: 1px solid var(--sidebar-border);
+            }
+            .main-canvas {
+                height: 60%;
+            }
+            .page-container {
+                width: 100%;
+                min-height: auto;
+                padding: 15mm 10mm;
+            }
+            .a4-viewport {
+                padding: 20px 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .editor-sidebar {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 280px;
+                height: 100%;
+                transform: translateX(-100%);
+            }
+            .editor-sidebar.open {
+                transform: translateX(0);
+            }
+            .main-canvas {
+                height: 100%;
+            }
+            .floating-toggle {
+                display: flex;
+            }
+        }
+
+        /* 列印用 CSS */
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .app-container {
+                display: block !important;
+                height: auto !important;
+            }
+            .editor-sidebar, .canvas-toolbar, .floating-toggle, .no-print {
+                display: none !important;
+            }
+            .main-canvas {
+                height: auto !important;
+                overflow: visible !important;
+                background-color: white !important;
+            }
+            .a4-viewport {
+                padding: 0 !important;
+                display: block !important;
+            }
+
+            /* 列印時緊湊排版，避免被擠到下一頁 */
+            .food-card img { max-height: 100px !important; }
+            .food-card { padding: 10px !important; }
+            .food-vote-container { margin-bottom: 5px !important; gap: 10px !important; }
+            .division-table th, .division-table td { padding: 6px 10px !important; }
+            .section-badge { margin-top: 5px !important; margin-bottom: 5px !important; }
+            .section-desc { margin-bottom: 5px !important; }
+            .proposal-header { padding: 5px 15px !important; margin-bottom: 5px !important; }
+            .division-role-title { font-size: 16px !important; margin-bottom: 2px !important; }
+            .division-role-subtitle { font-size: 10px !important; }
+
+            /* 防止元素在列印時被切斷 */
+            .poll-card, .menu-card, .division-item, .table-row, tr, td, th, .section, .content-section, .vote-box, .rule-card, .division-row, .grid-item {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            h1, h2, h3, h4, h5, h6, .section-badge, .section-desc, .badge-self, .badge-group {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            .page-container {
+                width: 100% !important;
+                height: auto !important; /* 改為自動，避免固定高度導致剪裁 */
+                min-height: 297mm !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 5mm 10mm !important; /* 極度縮減上下邊距以容納更多內容 */
+                page-break-after: always !important;
+                margin: 0 !important;
+            }
+            /* 隱藏輸入框與下拉選單的邊框，讓列印版面像普通文件 */
+            input, select {
+                border: none !important;
+                background: transparent !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                pointer-events: none !important;
+                font-weight: bold;
+                color: black !important;
+                text-align-last: center; /* select 文字置中 */
+            }
+            .input-line {
+                border-bottom: 1px solid black !important;
+            }
+            /* 分頁強制斷行 */
+            .page-break {
+                page-break-before: always !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- 左側編輯面板 -->
+        <aside class="editor-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>班會紀錄設計 <span>易讀版</span></h2>
+                <button class="btn-action-small no-print" onclick="toggleSidebar()" id="close-sidebar-btn" style="display:none;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="sidebar-tabs">
+                <button class="tab-btn active" onclick="switchTab('basic-tab')">基本資料與排版</button>
+                <button class="tab-btn" onclick="switchTab('options-tab')">提案選項</button>
+                <button class="tab-btn" onclick="switchTab('drafts-tab')">存檔管理</button>
+            </div>
+
+            <div class="sidebar-content">
+                <!-- 頁籤一：基本資料與排版 -->
+                <div class="tab-pane active" id="basic-tab">
+                    <div class="form-group">
+                        <label for="edit-title"><i class="fa-solid fa-file-pen"></i> 會議名稱</label>
+                        <input type="text" id="edit-title" class="form-control" placeholder="班級會議紀錄">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="edit-location"><i class="fa-solid fa-location-dot"></i> 開會地點</label>
+                        <input type="text" id="edit-location" class="form-control" placeholder="請填寫地點...">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-date"><i class="fa-solid fa-calendar-days"></i> 開會日期</label>
+                        <input type="text" id="edit-date" class="form-control" placeholder="請填寫日期...">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-chairman"><i class="fa-solid fa-user-tie"></i> 主席</label>
+                        <input type="text" id="edit-chairman" class="form-control" placeholder="請填寫主席姓名...">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-recorder"><i class="fa-solid fa-pen-nib"></i> 紀錄者</label>
+                        <input type="text" id="edit-recorder" class="form-control" placeholder="請填寫紀錄者姓名...">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-time"><i class="fa-solid fa-clock"></i> 開會時間</label>
+                        <input type="text" id="edit-time" class="form-control" placeholder="請填寫時間...">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-supporter"><i class="fa-solid fa-hands-holding-child"></i> 支持者</label>
+                        <input type="text" id="edit-supporter" class="form-control" placeholder="請填寫支持者...">
+                    </div>
+
+                    <!-- 👥 個人決定 4人份編輯區 -->
+                    <div class="form-group" style="border-top: 1px solid var(--sidebar-border); padding-top: 15px; margin-top: 20px;">
+                        <label><i class="fa-solid fa-users"></i> 個人自決設定 (4人份)</label>
+                        <div id="sidebar-personal-decisions-container">
+                            <!-- JS 動態生成編輯欄位 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 💡 列印與排版縮放/手動分頁設定 -->
+                    <div class="form-group" style="border-top: 1px solid var(--sidebar-border); padding-top: 15px; margin-top: 20px;">
+                        <label><i class="fa-solid fa-sliders"></i> 列印與分頁版面設定</label>
+                        
+                        <div style="margin-bottom:12px;">
+                            <label for="select-print-scale" style="font-size:12px; margin-bottom:4px; display:block;">版面間距縮放（若列印時表格被切，請選緊湊）</label>
+                            <select id="select-print-scale" class="form-control" onchange="changePrintScale(this.value)">
+                                <option value="print-normal" selected>標準間距 (預設大小)</option>
+                                <option value="print-compact">緊湊間距 (縮小字體與表格間隙)</option>
+                                <option value="print-spacious">寬鬆間距 (較大字體)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label style="font-size:12px; margin-bottom:6px; display:block;">手動斷行設定 (✂️ 分頁點)</label>
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-self" onchange="togglePageBreak('self', this.checked)"> 在「個人決定」前強制斷行
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-prop2" onchange="togglePageBreak('prop2', this.checked)"> 在「提案二」前強制斷行
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-roles" onchange="togglePageBreak('roles', this.checked)"> 在「點心工作分配表」前強制斷行
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-prop3" onchange="togglePageBreak('prop3', this.checked)"> 在「生活公約」前強制斷行
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-prop4" onchange="togglePageBreak('prop4', this.checked)"> 在「桌遊活動票選」前強制斷行
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-weight:normal; font-size:13px; color:var(--sidebar-text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="break-before-prop5" onchange="togglePageBreak('prop5', this.checked)"> 在「打掃工作分配表」前強制斷行
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 頁籤二：提案選項 -->
+                <div class="tab-pane" id="options-tab">
+                    <h3 style="font-size:16px; margin-bottom:15px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">提案一：設定</h3>
+                    <div class="form-group">
+                        <label for="edit-prop1-title"><i class="fa-solid fa-file-signature"></i> 提案一標題</label>
+                        <input type="text" id="edit-prop1-title" class="form-control" placeholder="例如：提案一：社區活動店家票選" oninput="syncProp1Title(this.value)">
+                    </div>
+                    
+                    <!-- 日期選項編輯 -->
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-calendar-check"></i> 日期選項</label>
+                        <div style="display:flex; flex-direction:column; gap:8px;" id="date-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                        <button class="btn-action-small" onclick="addCustomOption('date')" style="margin-top:8px;"><i class="fa-solid fa-plus"></i> 新增日期選項</button>
+                    </div>
+
+                    <!-- 地點選項編輯 -->
+                    <div class="form-group" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:15px;">
+                        <label><i class="fa-solid fa-map-location-dot"></i> 地點選項 (多數決)</label>
+                        <div style="display:flex; flex-direction:column; gap:8px;" id="location-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                        <button class="btn-action-small" onclick="addCustomOption('location')" style="margin-top:8px;"><i class="fa-solid fa-plus"></i> 新增地點選項</button>
+                    </div>
+
+                    <h3 style="font-size:16px; margin-bottom:15px; margin-top:25px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">提案二：設定</h3>
+                    <div class="form-group">
+                        <label for="edit-prop2-title"><i class="fa-solid fa-file-signature"></i> 提案二標題</label>
+                        <input type="text" id="edit-prop2-title" class="form-control" placeholder="例如：提案二：點心餐點製作票選" oninput="syncProp2Title(this.value)">
+                    </div>
+                    
+                    <!-- 點心選項編輯 -->
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-cookie"></i> 點心選項</label>
+                        <div style="display:flex; flex-direction:column; gap:12px;" id="food-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                        <button class="btn-action-small" onclick="addCustomOption('food')" style="margin-top:8px;"><i class="fa-solid fa-plus"></i> 新增點心選項</button>
+                    </div>
+
+                    <h3 style="font-size:16px; margin-bottom:15px; margin-top:25px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">工作分配表設定</h3>
+                    <div class="form-group">
+                        <label for="edit-roles-title"><i class="fa-solid fa-file-signature"></i> 分配表標題</label>
+                        <input type="text" id="edit-roles-title" class="form-control" placeholder="例如：點心製作工作分配表" oninput="syncRolesTitle(this.value)">
+                    </div>
+
+                    <!-- 分工職責自訂 -->
+                    <div class="form-group" style="border-top:1px solid rgba(255,255,255,0.05); padding-top:15px;">
+                        <label><i class="fa-solid fa-users-gear"></i> 組別與任務描述</label>
+                        <div style="display:flex; flex-direction:column; gap:12px;">
+                            <!-- 備料組 -->
+                            <div style="background-color: #1e293b; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                                <label style="font-size:12px; color: #94a3b8; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <span>組別一名稱 & 任務描述</span>
+                                    <button class="btn-action-small" onclick="document.getElementById('sidebar-role-img-prep').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white; font-size:11px;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                                </label>
+                                <input type="file" id="sidebar-role-img-prep" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'prep')">
+                                <input type="text" id="edit-role-prep-title" class="form-control" style="margin-bottom:6px; font-size:13px;" oninput="syncRoleDetail('prep', 'title', this.value)" placeholder="組別名稱" title="輸入文字會清除已上傳的照片">
+                                <input type="text" id="edit-role-prep-subtitle" class="form-control" style="font-size:13px;" oninput="syncRoleDetail('prep', 'subtitle', this.value)" placeholder="任務描述">
+                            </div>
+                            <!-- 烹飪組 -->
+                            <div style="background-color: #1e293b; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                                <label style="font-size:12px; color: #94a3b8; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <span>組別二名稱 & 任務描述</span>
+                                    <button class="btn-action-small" onclick="document.getElementById('sidebar-role-img-cook').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white; font-size:11px;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                                </label>
+                                <input type="file" id="sidebar-role-img-cook" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'cook')">
+                                <input type="text" id="edit-role-cook-title" class="form-control" style="margin-bottom:6px; font-size:13px;" oninput="syncRoleDetail('cook', 'title', this.value)" placeholder="組別名稱" title="輸入文字會清除已上傳的照片">
+                                <input type="text" id="edit-role-cook-subtitle" class="form-control" style="font-size:13px;" oninput="syncRoleDetail('cook', 'subtitle', this.value)" placeholder="任務描述">
+                            </div>
+                            <!-- 組裝組 -->
+                            <div style="background-color: #1e293b; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                                <label style="font-size:12px; color: #94a3b8; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <span>組別三名稱 & 任務描述</span>
+                                    <button class="btn-action-small" onclick="document.getElementById('sidebar-role-img-assembly').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white; font-size:11px;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                                </label>
+                                <input type="file" id="sidebar-role-img-assembly" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'assembly')">
+                                <input type="text" id="edit-role-assembly-title" class="form-control" style="margin-bottom:6px; font-size:13px;" oninput="syncRoleDetail('assembly', 'title', this.value)" placeholder="組別名稱" title="輸入文字會清除已上傳的照片">
+                                <input type="text" id="edit-role-assembly-subtitle" class="form-control" style="font-size:13px;" oninput="syncRoleDetail('assembly', 'subtitle', this.value)" placeholder="任務描述">
+                            </div>
+                            <!-- 收拾組 -->
+                            <div style="background-color: #1e293b; padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                                <label style="font-size:12px; color: #94a3b8; display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <span>組別四名稱 & 任務描述</span>
+                                    <button class="btn-action-small" onclick="document.getElementById('sidebar-role-img-clean').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white; font-size:11px;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                                </label>
+                                <input type="file" id="sidebar-role-img-clean" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'clean')">
+                                <input type="text" id="edit-role-clean-title" class="form-control" style="margin-bottom:6px; font-size:13px;" oninput="syncRoleDetail('clean', 'title', this.value)" placeholder="組別名稱" title="輸入文字會清除已上傳的照片">
+                                <input type="text" id="edit-role-clean-subtitle" class="form-control" style="font-size:13px;" oninput="syncRoleDetail('clean', 'subtitle', this.value)" placeholder="任務描述">
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 style="font-size:16px; margin-bottom:15px; margin-top:25px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">提案三：生活公約設定</h3>
+                    <div class="form-group">
+                        <label for="edit-prop3-title"><i class="fa-solid fa-file-signature"></i> 提案三標題</label>
+                        <input type="text" id="edit-prop3-title" class="form-control" placeholder="例如：提案三：制定服務對象班級規範（生活公約）" oninput="syncProp3Title(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-gavel"></i> 生活公約規則編輯</label>
+                        <div style="display:flex; flex-direction:column; gap:12px;" id="rules-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                    </div>
+
+                    <h3 style="font-size:16px; margin-bottom:15px; margin-top:25px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">提案四：桌遊票選設定</h3>
+                    <div class="form-group">
+                        <label for="edit-prop4-title"><i class="fa-solid fa-file-signature"></i> 提案四標題</label>
+                        <input type="text" id="edit-prop4-title" class="form-control" placeholder="例如：提案四：桌遊活動票選" oninput="syncProp4Title(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-dice"></i> 桌遊選項</label>
+                        <div style="display:flex; flex-direction:column; gap:12px;" id="boardgame-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                        <button class="btn-action-small" onclick="addCustomOption('boardgame')" style="margin-top:8px;"><i class="fa-solid fa-plus"></i> 新增桌遊選項</button>
+                    </div>
+
+                    <h3 style="font-size:16px; margin-bottom:15px; margin-top:25px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">提案五：打掃工作設定</h3>
+                    <div class="form-group">
+                        <label for="edit-prop5-title"><i class="fa-solid fa-file-signature"></i> 提案五標題</label>
+                        <input type="text" id="edit-prop5-title" class="form-control" placeholder="例如：提案五：清潔打掃工作分配" oninput="syncProp5Title(this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-broom"></i> 打掃工作項目</label>
+                        <div style="display:flex; flex-direction:column; gap:12px;" id="cleaning-options-edit">
+                            <!-- 動態生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 頁籤三：存檔管理 -->
+                <div class="tab-pane" id="drafts-tab">
+                    <label style="display:block; font-size:14px; font-weight:600; color:var(--sidebar-text-muted); margin-bottom:12px;"><i class="fa-solid fa-box-archive"></i> 本地儲存的草稿列表</label>
+                    <div id="drafts-list-container">
+                        <!-- 動態載入草稿清單 -->
+                    </div>
+
+                    <div style="border-top:1px solid rgba(255,255,255,0.08); padding-top:15px; margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+                        <label><i class="fa-solid fa-file-import"></i> 資料備份與跨設備轉移</label>
+                        <button class="btn-premium btn-premium-outline" onclick="exportDataJSON()" style="color:#fff; border-color:rgba(255,255,255,0.15); width:100%;">
+                            <i class="fa-solid fa-download"></i> 匯出所有紀錄 (.json)
+                        </button>
+                        <button class="btn-premium btn-premium-outline" onclick="triggerImport()" style="color:#fff; border-color:rgba(255,255,255,0.15); width:100%;">
+                            <i class="fa-solid fa-upload"></i> 匯入紀錄檔案 (.json)
+                        </button>
+                        <input type="file" id="import-file-input" style="display:none;" accept=".json" onchange="importDataJSON(event)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部草稿儲存控制 -->
+            <div class="draft-ops">
+                <button class="btn-premium btn-premium-primary" onclick="saveCurrentDraft()"><i class="fa-solid fa-floppy-disk"></i> 儲存目前會議紀錄</button>
+                <button class="btn-premium btn-premium-outline" onclick="loadDefaultTemplate()" style="color:#fff; border-color:rgba(255,255,255,0.15);"><i class="fa-solid fa-rotate-left"></i> 載入官方演示範本</button>
+                <button class="btn-premium btn-premium-outline" onclick="loadBlankTemplate()" style="color:#fff; border-color:rgba(255,255,255,0.15); margin-top:5px;"><i class="fa-solid fa-file-signature"></i> 回復初始空白版</button>
+            </div>
+        </aside>
+
+        <!-- 右側畫布區域 -->
+        <main class="main-canvas">
+            <!-- 頂部工具列 -->
+            <div class="canvas-toolbar no-print">
+                <div class="toolbar-left">
+                    <h3 id="toolbar-meeting-title">班級會議紀錄</h3>
+                    <p>雙欄式智慧介面，支援文字編輯模式，完美解決列印斷行切割問題</p>
+                </div>
+                <div class="toolbar-buttons">
+                    <!-- 💬 開啟對話紀錄按鈕 -->
+                    <button class="btn-premium btn-premium-outline" onclick="window.open('對話紀錄.html', '_blank')">
+                        <i class="fa-solid fa-comments"></i> 💬 開啟對話紀錄
+                    </button>
+                    
+                    <!-- 🛠️ 文字編輯修改模式開關 -->
+                    <button class="btn-premium btn-premium-outline" id="btn-edit-mode" onclick="toggleTextEditMode()">
+                        <i class="fa-solid fa-pen-to-square"></i> 啟用版面文字修改
+                    </button>
+                    
+                    <button class="btn-premium btn-premium-secondary" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> 列印 / 另存 PDF
+                    </button>
+                    <button class="btn-premium btn-premium-word" onclick="exportToWordHtml()">
+                        <i class="fa-solid fa-file-word"></i> 匯出 Word 檔
+                    </button>
+                    <button class="btn-premium btn-premium-outline btn-premium-danger" onclick="resetAllSelections()" style="color:#ef4444; border-color:#fca5a5;">
+                        <i class="fa-solid fa-trash-can"></i> 重設所有勾選
+                    </button>
+                </div>
+            </div>
+
+            <!-- A4 畫布區 -->
+            <div class="a4-viewport print-normal" id="a4-viewport">
+                
+                <!-- A4 第一頁：基本資料與提案一 -->
+                <div id="print-area-1" class="page-container">
+                    <div class="header">
+                        <h1 id="a4-title-display" contenteditable="false">班 級 會 議 紀 錄</h1>
+                    </div>
+
+                    <!-- 基本資料表格 -->
+                    <table class="info-table">
+                        <tr>
+                            <td class="info-label">開會地點</td>
+                            <td><input type="text" id="a4-location" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('location')"></td>
+                            <td class="info-label">開會日期</td>
+                            <td><input type="text" id="a4-date" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('date')"></td>
+                        </tr>
+                        <tr>
+                            <td class="info-label">主 席</td>
+                            <td><input type="text" id="a4-chairman" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('chairman')"></td>
+                            <td class="info-label">紀錄者</td>
+                            <td><input type="text" id="a4-recorder" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('recorder')"></td>
+                        </tr>
+                        <tr>
+                            <td class="info-label">開會時間</td>
+                            <td><input type="text" id="a4-time" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('time')"></td>
+                            <td class="info-label">支持者</td>
+                            <td><input type="text" id="a4-supporter" style="width:100%; border:none; font-size:18px;" placeholder="" oninput="syncEditor('supporter')"></td>
+                        </tr>
+                    </table>
+
+                    <!-- 提案一 -->
+                    <div class="proposal-header" id="a4-prop1-header" style="background-color: var(--primary-group);">
+                        <i class="fa-solid fa-store"></i>
+                        <input type="text" id="a4-prop1-header-input" class="header-input-inline" placeholder="請輸入提案一主題..." oninput="syncProp1Title(this.value)">
+                    </div>
+
+                    <!-- 👥 集合決定 -->
+                    <div class="section-badge badge-group" id="a4-prop1-badge" contenteditable="false">
+                        <i class="fa-solid fa-users"></i> 👥 集合決定：大家一起投票（多數決）
+                    </div>
+                    <div class="section-desc" id="a4-prop1-desc" contenteditable="false">說明：請大家共同投票，選出我們這一天要去的地點與日期。</div>
+
+                    <table class="record-table">
+                        <tr>
+                            <!-- 日期項目 -->
+                            <td class="col-visual">
+                                <div class="visual-card">
+                                    <div class="visual-icon" style="color: var(--primary-group); border-color: var(--primary-group-light);"><i class="fa-solid fa-calendar-days"></i></div>
+                                    <div class="visual-text" contenteditable="false">開會日期</div>
+                                </div>
+                            </td>
+                            <td class="col-option">
+                                <div class="option-list" id="a4-date-options">
+                                    <!-- 動態渲染日期選項 -->
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <!-- 我想去哪裡項目 -->
+                            <td class="col-visual">
+                                <div class="visual-card">
+                                    <div class="visual-icon" style="color: var(--primary-group); border-color: var(--primary-group-light);"><i class="fa-solid fa-location-dot"></i></div>
+                                    <div class="visual-text" contenteditable="false">我想去哪裡</div>
+                                </div>
+                            </td>
+                            <td class="col-option">
+                                <div class="option-list" id="a4-location-options">
+                                    <!-- 動態渲染地點選項 -->
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- 👤 個人決定 -->
+                    <div class="section-badge badge-self" id="a4-section-self" contenteditable="false">
+                        <i class="fa-solid fa-user"></i> 👤 個人決定：我的活動計畫（每個人自己決定）
+                    </div>
+                    <div class="section-desc" id="a4-desc-self" contenteditable="false">說明：想一想，活動當天每個人要吃什麼？預算帶多少？（共4格，人數未定可留空手寫）</div>
+
+                    <!-- 🍔 菜單選擇參考 -->
+                    <div class="tip-box" id="menu-reference-box" style="background-color: #fffbeb; border-left: 5px solid var(--primary-self); margin-bottom: 15px; color: #92400e;" contenteditable="false">
+                        <strong>🍔 菜單選擇參考：</strong>
+                        <span id="menu-reference-text">請先選擇上方想去的餐廳</span>
+                    </div>
+
+                    <!-- 4個個人決定卡片網格 -->
+                    <div class="personal-grid" id="a4-personal-grid">
+                        <!-- 由 JS 動態生成 4 個卡片 -->
+                    </div>
+                </div>
+
+                <!-- A4 第二頁：提案二與分工表 -->
+                <div id="print-area-2" class="page-container page-break">
+                    <div class="proposal-header" id="a4-prop2-header" style="background-color: var(--primary-teal);">
+                        <i class="fa-solid fa-cookie-bite"></i>
+                        <input type="text" id="a4-prop2-header-input" class="header-input-inline" placeholder="請輸入提案二主題..." oninput="syncProp2Title(this.value)">
+                    </div>
+                    
+                    <div class="section-badge badge-group" id="a4-prop2-badge" style="background-color: var(--primary-teal);" contenteditable="false">
+                        <i class="fa-solid fa-users"></i> 👥 集合決定：大家一起投票（多數決）
+                    </div>
+                    <div class="section-desc" id="a4-prop2-desc" contenteditable="false">說明：請在你想動手做的點心卡片上打勾（選一個）。</div>
+
+                    <!-- 點心投票卡片容器 -->
+                    <div class="food-vote-container" id="a4-food-container">
+                        <!-- 動態生成點心卡片 -->
+                    </div>
+
+                    <!-- 點心分工表 -->
+                    <div class="section-badge badge-self" id="a4-roles-badge" style="background-color: #0f172a; margin-top: 15px; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-people-carry-box"></i>
+                        <input type="text" id="a4-roles-badge-input" class="badge-input-inline" placeholder="請輸入分工表標題..." oninput="syncRolesTitle(this.value)">
+                    </div>
+                    <div class="section-desc" id="a4-roles-desc" contenteditable="false">說明：請在欄位中寫上自己最想嘗試的任務名稱（學生可直接手寫填寫）。</div>
+
+                    <table class="division-table" id="a4-table-roles">
+                        <tr>
+                            <th>
+                                <div id="role-prep-image-container" onclick="document.getElementById('role-img-upload-prep').click()" title="點擊上傳照片" style="cursor:pointer; text-align:center;"></div>
+                                <input type="file" id="role-img-upload-prep" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'prep')">
+                                <div id="role-prep-title" class="division-role-title" data-role="prep" style="font-size: 22px; margin-bottom: 5px; cursor: pointer;" contenteditable="false" onclick="document.getElementById('role-img-upload-prep').click()" title="點擊上傳照片">🧺 備料組</div>
+                                <div id="role-prep-subtitle" class="division-role-subtitle" data-role="prep" contenteditable="false">準備食材、洗洗切切、清點用具</div>
+                            </th>
+                            <td>
+                                <div class="staff-select-container" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                                    <input type="text" class="input-line staff-input" id="input-role-prep-name" placeholder="" style="width: 100%; font-size: 19px; font-weight: bold; text-align: left;">
+                                    <input type="text" class="input-line" id="input-role-prep-text" placeholder="" style="width: 100%; font-size:16px;">
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+                                <div id="role-cook-image-container" onclick="document.getElementById('role-img-upload-cook').click()" title="點擊上傳照片" style="cursor:pointer; text-align:center;"></div>
+                                <input type="file" id="role-img-upload-cook" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'cook')">
+                                <div id="role-cook-title" class="division-role-title" data-role="cook" style="font-size: 22px; margin-bottom: 5px; cursor: pointer;" contenteditable="false" onclick="document.getElementById('role-img-upload-cook').click()" title="點擊上傳照片">🍳 烹飪組</div>
+                                <div id="role-cook-subtitle" class="division-role-subtitle" data-role="cook" contenteditable="false">負責開火、煎烤煮炸、注意安全</div>
+                            </th>
+                            <td>
+                                <div class="staff-select-container" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                                    <input type="text" class="input-line staff-input" id="input-role-cook-name" placeholder="" style="width: 100%; font-size: 19px; font-weight: bold; text-align: left;">
+                                    <input type="text" class="input-line" id="input-role-cook-text" placeholder="" style="width: 100%; font-size:16px;">
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+                                <div id="role-assembly-image-container" onclick="document.getElementById('role-img-upload-assembly').click()" title="點擊上傳照片" style="cursor:pointer; text-align:center;"></div>
+                                <input type="file" id="role-img-upload-assembly" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'assembly')">
+                                <div id="role-assembly-title" class="division-role-title" data-role="assembly" style="font-size: 22px; margin-bottom: 5px; cursor: pointer;" contenteditable="false" onclick="document.getElementById('role-img-upload-assembly').click()" title="點擊上傳照片">🥖 組裝組</div>
+                                <div id="role-assembly-subtitle" class="division-role-subtitle" data-role="assembly" contenteditable="false">用心擺盤、塗抹抹醬、包裝分裝</div>
+                            </th>
+                            <td>
+                                <div class="staff-select-container" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                                    <input type="text" class="input-line staff-input" id="input-role-assembly-name" placeholder="" style="width: 100%; font-size: 19px; font-weight: bold; text-align: left;">
+                                    <input type="text" class="input-line" id="input-role-assembly-text" placeholder="" style="width: 100%; font-size:16px;">
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>
+                                <div id="role-clean-image-container" onclick="document.getElementById('role-img-upload-clean').click()" title="點擊上傳照片" style="cursor:pointer; text-align:center;"></div>
+                                <input type="file" id="role-img-upload-clean" accept="image/*" style="display:none;" onchange="handleRoleImageUpload(event, 'clean')">
+                                <div id="role-clean-title" class="division-role-title" data-role="clean" style="font-size: 22px; margin-bottom: 5px; cursor: pointer;" contenteditable="false" onclick="document.getElementById('role-img-upload-clean').click()" title="點擊上傳照片">🧼 收拾組</div>
+                                <div id="role-clean-subtitle" class="division-role-subtitle" data-role="clean" contenteditable="false">餐後清潔、清洗擦桌、分類倒垃圾</div>
+                            </th>
+                            <td>
+                                <div class="staff-select-container" style="flex-direction: column; align-items: stretch; gap: 6px;">
+                                    <input type="text" class="input-line staff-input" id="input-role-clean-name" placeholder="" style="width: 100%; font-size: 19px; font-weight: bold; text-align: left;">
+                                    <input type="text" class="input-line" id="input-role-clean-text" placeholder="" style="width: 100%; font-size:16px;">
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="tip-box" id="a4-tip-box" contenteditable="false">
+                        <strong>💡 溫馨引導提示：</strong><br>
+                        這份分工表格支持服務對象的自主權！請支持者（工作人員/社工）在會議時，帶領服務對象理解每個任務的大致內容，並尊重服務對象主動爭取組別的意願，適時在名稱欄位上提供代筆或讓學生親自寫下姓名。
+                    </div>
+                </div>
+
+                <!-- A4 第三頁：生活公約 -->
+                <div id="print-area-3" class="page-container page-break">
+                    <div class="proposal-header" id="a4-prop3-header" style="background-color: var(--primary-purple);">
+                        <i class="fa-solid fa-gavel"></i>
+                        <input type="text" id="a4-prop3-header-input" class="header-input-inline" placeholder="請輸入提案三主題..." oninput="syncProp3Title(this.value)">
+                    </div>
+                    
+                    <div class="section-badge badge-group" id="a4-prop3-badge" style="background-color: var(--primary-purple);" contenteditable="false">
+                        <i class="fa-solid fa-users"></i> 👥 集合決定：生活公約
+                    </div>
+                    <div class="section-desc" id="a4-prop3-desc" contenteditable="false">說明：對於下述四項班規皆表示理解且可遵守者，請在欄位中簽名或打勾。</div>
+
+                    <!-- 班規卡片容器 (2x2網格) -->
+                    <div class="personal-grid" id="a4-rules-grid" style="margin-bottom: 20px;">
+                        <!-- 動態生成班規卡片 -->
+                    </div>
+
+                    <!-- 承諾簽署表 -->
+                    <div class="section-badge badge-self" id="a4-commitments-badge" style="background-color: #0f172a; margin-top: 15px;">
+                        <i class="fa-solid fa-file-signature"></i> ✍️ 生活公約遵守承諾書
+                    </div>
+                    <div class="section-desc" id="a4-commitments-desc" contenteditable="false">說明：請在可以做到的班規欄位中打勾，並在最右側欄位簽署姓名。</div>
+
+                    <table class="division-table" id="a4-table-commitments">
+                        <thead>
+                            <tr style="background-color: #f1f5f9;">
+                                <th style="width: 20%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">姓名</th>
+                                <th id="a4-rule-header-0" style="width: 15%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">1. 溫柔問好</th>
+                                <th id="a4-rule-header-1" style="width: 15%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">2. 口罩戴好</th>
+                                <th id="a4-rule-header-2" style="width: 15%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">3. 依序排隊</th>
+                                <th id="a4-rule-header-3" style="width: 15%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">4. 準時收工</th>
+                                <th style="width: 20%; text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px;">承諾簽署</th>
+                            </tr>
+                        </thead>
+                        <tbody id="a4-commitments-tbody">
+                            <!-- 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- A4 第四頁：桌遊活動票選 -->
+                <div id="print-area-4" class="page-container page-break">
+                    <!-- 提案四 -->
+                    <div class="proposal-header" id="a4-prop4-header" style="background-color: var(--primary-amber);">
+                        <i class="fa-solid fa-dice"></i>
+                        <input type="text" id="a4-prop4-header-input" class="header-input-inline" placeholder="請輸入提案四主題..." oninput="syncProp4Title(this.value)">
+                    </div>
+                    
+                    <div class="section-badge badge-group" id="a4-prop4-badge" style="background-color: var(--primary-amber);" contenteditable="false">
+                        <i class="fa-solid fa-users"></i> 👥 集合決定：大家一起投票（多數決）
+                    </div>
+                    <div class="section-desc" id="a4-prop4-desc" contenteditable="false">說明：提供大富翁、撲克牌跟多人桌上遊戲讓服務對象選。</div>
+
+                    <!-- 桌遊投票卡片容器 -->
+                    <div class="food-vote-container" id="a4-boardgame-container" style="margin-bottom: 20px;">
+                        <!-- 動態生成桌遊卡片 -->
+                    </div>
+                </div>
+
+                <!-- A4 第五頁：清潔打掃工作分配 -->
+                <div id="print-area-5" class="page-container page-break">
+                    <!-- 提案五 -->
+                    <div class="proposal-header" id="a4-prop5-header" style="background-color: var(--primary-emerald);">
+                        <i class="fa-solid fa-broom"></i>
+                        <input type="text" id="a4-prop5-header-input" class="header-input-inline" placeholder="請輸入提案五主題..." oninput="syncProp5Title(this.value)">
+                    </div>
+                    
+                    <div class="section-badge badge-group" id="a4-prop5-badge" style="background-color: var(--primary-emerald);" contenteditable="false">
+                        <i class="fa-solid fa-users"></i> 👥 集合決定：打掃工作分配表
+                    </div>
+                    <div class="section-desc" id="a4-prop5-desc" contenteditable="false">說明：哪一個工作是你最厲害、最會做的？請在欄位中寫上自己的名字。</div>
+
+                    <!-- 清潔分工表 -->
+                    <table class="division-table" id="a4-table-cleaning">
+                        <tbody id="a4-cleaning-tbody">
+                            <!-- 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- 手機版浮動展開按鈕 -->
+    <button class="floating-toggle no-print" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+
+    <script>
+        // --- 核心資料狀態管理 ---
+        let currentDraftId = null;
+        let textEditMode = false; // 是否開啟文字修改模式
+        
+        // 演示範本數據 (備份以利載入)
+        const demoTemplateData = {
+            meetingTitle: "班級會議紀錄",
+            printScale: "print-normal",
+            pageBreaks: {
+                self: false,
+                prop2: true,
+                roles: false,
+                prop3: true,
+                prop4: false,
+                prop5: true
+            },
+            info: {
+                location: "二樓多元活動教室",
+                date: "115年5月6日",
+                chairman: "",
+                recorder: "",
+                time: "下午14:00 - 15:30",
+                supporter: "林社工"
+            },
+            roster: ["曾宇彤", "林育萱", "廖志偉", "王小明", "張美玲"],
+            proposals: {
+                dateOptions: [
+                    { id: "date-o1", text: "", checked: false },
+                    { id: "date-o2", text: "", checked: false }
+                ],
+                locationOptions: [
+                    { id: "loc-o1", text: "", checked: false },
+                    { id: "loc-o2", text: "", checked: false }
+                ],
+                personalFood: {
+                    "🥩 小叮噹牛排": [
+                        { text: "牛排", checked: false },
+                        { text: "豬排", checked: false },
+                        { text: "雞排", checked: false }
+                    ],
+                    "🥟 八方雲集": [
+                        { text: "水餃", checked: false },
+                        { text: "鍋貼", checked: false },
+                        { text: "麵食", checked: false }
+                    ]
+                },
+                personalDecisions: [
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" }
+                ],
+                foodOptions: [
+                    { id: "food-o1", text: "地瓜 Q 餅", emoji: "🍠🟡", checked: false },
+                    { id: "food-o2", text: "炒麵麵包", emoji: "🌭🥢", checked: false }
+                ],
+                division: {
+                    prep: { name: "", text: "" },
+                    cook: { name: "", text: "" },
+                    assembly: { name: "", text: "" },
+                    clean: { name: "", text: "" }
+                },
+                rules: [
+                    { title: "📢 1. 溫柔問好", subtitle: "🤫 音量放小，打招呼一次，靜候回應。" },
+                    { title: "😷 2. 口罩戴好", subtitle: "😷 外出與進工廠，口罩完整遮住口鼻。" },
+                    { title: "🚶 3. 依序排隊", subtitle: "🍱 玩遊戲或打菜時，請排隊等待，前一位離開後再遞補。" },
+                    { title: "⏰ 4. 準時收工", subtitle: "💼 記得打卡，桌面清空，椅子靠攏。" }
+                ],
+                commitments: [
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" }
+                ],
+                boardgameOptions: [
+                    { id: "game-o1", text: "大富翁", emoji: "🎲", checked: false },
+                    { id: "game-o2", text: "撲克牌", emoji: "🃏", checked: false },
+                    { id: "game-o3", text: "多人桌上遊戲", emoji: "🧩", checked: false }
+                ],
+                divisionCleaning: [
+                    { title: "🧹 掃地/拖地", subtitle: "拿起掃把、拖把，將地板掃乾淨、拖乾淨", name: "", text: "" },
+                    { title: "🚽 掃廁所", subtitle: "清洗洗手台、便器，維持廁所整潔", name: "", text: "" },
+                    { title: "🧽 擦桌子", subtitle: "拿抹布將所有桌子擦拭乾淨", name: "", text: "" },
+                    { title: "🪑 擦椅子", subtitle: "拿抹布將所有椅子擦拭乾淨", name: "", text: "" }
+                ]
+            }
+        };
+
+        // 預設空白資料庫結構
+        let appData = {
+            meetingTitle: "班級會議紀錄",
+            printScale: "print-normal", // 版面縮放
+            pageBreaks: {               // 強制分頁點
+                self: false,
+                prop2: true,
+                roles: false,
+                prop3: true,
+                prop4: false,
+                prop5: true
+            },
+            prop5MigrationRun: true,
+            info: {
+                location: "",
+                date: "",
+                chairman: "",
+                recorder: "",
+                time: "",
+                supporter: ""
+            },
+            roster: [],
+            proposals: {
+                // 提案一：日期投票選項
+                dateOptions: [
+                    { id: "date-o1", text: "", checked: false }
+                ],
+                // 提案一：我想去哪裡 (多數決)
+                locationOptions: [
+                    { id: "loc-o1", text: "", checked: false }
+                ],
+                // 提案一：個人自決 - 食物選項參考
+                personalFood: {},
+                // 提案一：4個個人決定卡片 (姓名、餐點、金額)
+                personalDecisions: [
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" }
+                ],
+                // 提案二：多數決點心卡片
+                foodOptions: [
+                    { id: "food-o1", text: "選項一：________________", emoji: "🧁", checked: false },
+                    { id: "food-o2", text: "選項二：________________", emoji: "🍩", checked: false }
+                ],
+                // 提案二：分工指派名單 (學生填寫姓名與備註)
+                division: {
+                    prep: { name: "", text: "" },
+                    cook: { name: "", text: "" },
+                    assembly: { name: "", text: "" },
+                    clean: { name: "", text: "" }
+                },
+                // 提案三：生活公約
+                rules: [
+                    { title: "📢 1. 溫柔問好", subtitle: "🤫 音量放小，打招呼一次，靜候回應。" },
+                    { title: "😷 2. 口罩戴好", subtitle: "😷 外出與進工廠，口罩完整遮住口鼻。" },
+                    { title: "🚶 3. 依序排隊", subtitle: "🍱 玩遊戲或打菜時，請排隊等待，前一位離開後再遞補。" },
+                    { title: "⏰ 4. 準時收工", subtitle: "💼 記得打卡，桌面清空，椅子靠攏。" }
+                ],
+                commitments: [
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" }
+                ],
+                // 提案四：桌遊票選
+                boardgameOptions: [
+                    { id: "game-o1", text: "大富翁", emoji: "🎲", checked: false },
+                    { id: "game-o2", text: "撲克牌", emoji: "🃏", checked: false },
+                    { id: "game-o3", text: "多人桌上遊戲", emoji: "🧩", checked: false }
+                ],
+                // 提案五：清潔分配
+                divisionCleaning: [
+                    { title: "🧹 掃地/拖地", subtitle: "拿起掃把、拖把，將地板掃乾淨、拖乾淨", name: "", text: "" },
+                    { title: "🚽 掃廁所", subtitle: "清洗洗手台、便器，維持廁所整潔", name: "", text: "" },
+                    { title: "🧽 擦桌子", subtitle: "拿抹布將所有桌子擦拭乾淨", name: "", text: "" },
+                    { title: "🪑 擦椅子", subtitle: "拿抹布將所有椅子擦拭乾淨", name: "", text: "" }
+                ]
+            }
+        };
+
+        // 複製一份預設空白結構做為還原使用
+        const blankTemplateData = JSON.parse(JSON.stringify(appData));
+
+        // --- 初始化頁面 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDraftList();
+            
+            // 嘗試載入上次編輯的內容，若無則載入預設範本
+            const lastSession = localStorage.getItem('class_meeting_last_session');
+            if (lastSession) {
+                try {
+                    const parsed = JSON.parse(lastSession);
+                    appData = parsed.data;
+                    currentDraftId = parsed.id;
+                } catch (e) {
+                    console.error("載入最後會期失敗", e);
+                }
+            }
+            
+            renderAll();
+            
+            if (window.innerWidth <= 768) {
+                document.getElementById('close-sidebar-btn').style.display = 'block';
+            }
+
+            // 監聽生活公約的即時同步編輯
+            const viewport = document.getElementById('a4-viewport');
+            if (viewport) {
+                viewport.addEventListener('input', (e) => {
+                    const target = e.target;
+                    // 1. 如果編輯的是卡片標題
+                    if (target.classList.contains('rule-title-span')) {
+                        const idx = target.id.replace('rule-title-text-', '');
+                        const headerEl = document.getElementById(`a4-rule-header-${idx}`);
+                        if (headerEl && headerEl.innerText !== target.innerText) {
+                            headerEl.innerText = target.innerText;
+                        }
+                    }
+                    // 2. 如果編輯的是表格表頭
+                    else if (target.id && target.id.startsWith('a4-rule-header-')) {
+                        const idx = target.id.replace('a4-rule-header-', '');
+                        const titleEl = document.getElementById(`rule-title-text-${idx}`);
+                        if (titleEl && titleEl.innerText !== target.innerText) {
+                            titleEl.innerText = target.innerText;
+                        }
+                    }
+                });
+            }
+        });
+
+        function fillDataDefaults(data) {
+            if (!data.prop1Title) data.prop1Title = "提案一：社區活動店家票選";
+            if (!data.prop3Title) data.prop3Title = "提案三：制定服務對象班級規範（生活公約）";
+            if (!data.prop3BadgeTitle) data.prop3BadgeTitle = "👥 集合決定：生活公約";
+            if (!data.prop3Desc) data.prop3Desc = "說明：對於下述四項班規皆表示理解且可遵守者，請在欄位中簽名或打勾。";
+            if (!data.prop4Title) data.prop4Title = "提案四：桌遊活動票選";
+            if (!data.prop4BadgeTitle) data.prop4BadgeTitle = "👥 集合決定：大家一起投票（多數決）";
+            if (!data.prop4Desc) data.prop4Desc = "說明：提供大富翁、撲克牌跟多人桌上遊戲讓服務對象選。";
+            if (!data.prop5Title) data.prop5Title = "提案五：清潔打掃工作分配";
+            if (!data.prop5BadgeTitle) data.prop5BadgeTitle = "👥 集合決定：打掃工作分配表";
+            if (!data.prop5Desc) data.prop5Desc = "說明：哪一個工作是你最厲害、最會做的？請在欄位中寫上自己的名字。";
+
+            if (!data.proposals) data.proposals = {};
+
+            // 輔助檢查與清理舊資料的佔位字元
+            function isPlaceholder(text) {
+                if (!text) return true;
+                const t = text.trim();
+                return (t === "" || 
+                        t === "請填寫日期選項..." || 
+                        t === "請填寫日期選項" || 
+                        t === "請填寫日期" || 
+                        t === "日期選項" ||
+                        t === "請填寫地點選項..." || 
+                        t === "請填寫地點選項" || 
+                        t === "請填寫地點" || 
+                        t === "地點選項" ||
+                        t === "選項一：________________" || 
+                        t === "選項二：________________" ||
+                        t === "____月____日 (星期____)" || 
+                        t === "其他：________________" ||
+                        t.includes("請填寫日期選項") ||
+                        t.includes("請填寫地點選項"));
+            }
+
+            if (!data.proposals.dateOptions) {
+                data.proposals.dateOptions = [
+                    { id: "date-o1", text: "", checked: false }
+                ];
+            } else {
+                // 清理舊資料中的日期佔位文字
+                data.proposals.dateOptions.forEach(opt => {
+                    if (isPlaceholder(opt.text)) {
+                        opt.text = "";
+                    }
+                });
+                // 確保至少有一個選項，預設不打勾
+                if (data.proposals.dateOptions.length === 0) {
+                    data.proposals.dateOptions = [
+                        { id: "date-o1", text: "", checked: false }
+                    ];
+                }
+            }
+
+            if (!data.proposals.locationOptions) {
+                data.proposals.locationOptions = [
+                    { id: "loc-o1", text: "", checked: false }
+                ];
+            } else {
+                // 清理舊資料中的地點佔位文字
+                data.proposals.locationOptions.forEach(opt => {
+                    if (isPlaceholder(opt.text)) {
+                        opt.text = "";
+                    }
+                });
+                
+                // 判斷是否所有地點選項皆為空或預設佔位文字
+                const allEmpty = data.proposals.locationOptions.every(opt => !opt.text || opt.text.trim() === "");
+                if (allEmpty) {
+                    // 只保留一個空白選項（預設不打勾）
+                    data.proposals.locationOptions = [
+                        { id: "loc-o1", text: "", checked: false }
+                    ];
+                }
+            }
+            if (!data.proposals.personalFood) data.proposals.personalFood = {};
+            if (!data.proposals.personalDecisions) {
+                data.proposals.personalDecisions = [
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" },
+                    { name: "", order: "", cost: "" }
+                ];
+            }
+            if (!data.pageBreaks) {
+                data.pageBreaks = {
+                    self: false,
+                    prop2: true,
+                    roles: false,
+                    prop3: true,
+                    prop4: false,
+                    prop5: true
+                };
+            } else {
+                if (data.pageBreaks.prop4 === undefined) data.pageBreaks.prop4 = false;
+                if (data.pageBreaks.prop5 === undefined) data.pageBreaks.prop5 = true;
+            }
+            // 一次性升級：確保舊草稿載入時，預設將提案五強制分頁勾選
+            if (!data.prop5MigrationRun) {
+                if (data.pageBreaks) {
+                    data.pageBreaks.prop5 = true;
+                }
+                data.prop5MigrationRun = true;
+            }
+            if (!data.proposals.rules) {
+                data.proposals.rules = [
+                    { title: "📢 1. 溫柔問好", subtitle: "🤫 音量放小，打招呼一次，靜候回應。" },
+                    { title: "😷 2. 口罩戴好", subtitle: "😷 外出與進工廠，口罩完整遮住口鼻。" },
+                    { title: "🚶 3. 依序排隊", subtitle: "🍱 玩遊戲或打菜時，請排隊等待，前一位離開後再遞補。" },
+                    { title: "⏰ 4. 準時收工", subtitle: "💼 記得打卡，桌面清空，椅子靠攏。" }
+                ];
+            }
+            if (!data.proposals.commitments) {
+                data.proposals.commitments = [
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" },
+                    { name: "", r1: false, r2: false, r3: false, r4: false, signature: "" }
+                ];
+            }
+            if (!data.proposals.boardgameOptions) {
+                data.proposals.boardgameOptions = [
+                    { id: "game-o1", text: "大富翁", emoji: "🎲", checked: false },
+                    { id: "game-o2", text: "撲克牌", emoji: "🃏", checked: false },
+                    { id: "game-o3", text: "多人桌上遊戲", emoji: "🧩", checked: false }
+                ];
+            }
+            if (!data.proposals.divisionCleaning) {
+                data.proposals.divisionCleaning = [
+                    { title: "🧹 掃地/拖地", subtitle: "拿起掃把、拖把，將地板掃乾淨、拖乾淨", name: "", text: "" },
+                    { title: "🚽 掃廁所", subtitle: "清洗洗手台、便器，維持廁所整潔", name: "", text: "" },
+                    { title: "🧽 擦桌子", subtitle: "拿抹布將所有桌子擦拭乾淨", name: "", text: "" },
+                    { title: "🪑 擦椅子", subtitle: "拿抹布將所有椅子擦拭乾淨", name: "", text: "" }
+                ];
+            }
+            if (!data.prop1BadgeTitle) data.prop1BadgeTitle = "👥 集合決定：大家一起投票（多數決）";
+            if (!data.prop1Desc) data.prop1Desc = "說明：請大家共同投票，選出我們這一天要去的地點與日期。";
+            if (!data.prop1SelfTitle) data.prop1SelfTitle = "👤 個人決定：我的活動計畫（每個人自己決定）";
+            if (!data.prop1SelfDesc) data.prop1SelfDesc = "說明：想一想，活動當天每個人要吃什麼？預算帶多少？（共4格，人數未定可留空手寫）";
+            if (!data.prop2Title) data.prop2Title = "提案二：點心餐點製作票選";
+            if (!data.prop2BadgeTitle) data.prop2BadgeTitle = "👥 集合決定：大家一起投票（多數決）";
+            if (!data.prop2Desc) data.prop2Desc = "說明：請在你想動手做的點心卡片上打勾（選一個）。";
+            if (!data.rolesTitle) data.rolesTitle = "👨‍🍳 點心製作工作分配表 ✍️";
+            if (!data.rolesDesc) data.rolesDesc = "說明：請在欄位中寫上自己最想嘗試的任務名稱（學生可直接手寫填寫）。";
+            
+            if (!data.proposals) data.proposals = {};
+            if (!data.proposals.division) data.proposals.division = {};
+            
+            const defaultRoles = {
+                prep: { title: "🧺 備料組", subtitle: "準備食材、洗洗切切、清點用具" },
+                cook: { title: "🍳 烹飪組", subtitle: "負責開火、煎烤煮炸、注意安全" },
+                assembly: { title: "🥖 組裝組", subtitle: "用心擺盤、塗抹抹醬、包裝分裝" },
+                clean: { title: "🧼 收拾組", subtitle: "餐後清潔、清洗擦桌、分類倒垃圾" }
+            };
+            
+            for (let role in defaultRoles) {
+                if (!data.proposals.division[role]) {
+                    data.proposals.division[role] = { name: "", text: "" };
+                }
+                if (!data.proposals.division[role].title) {
+                    data.proposals.division[role].title = defaultRoles[role].title;
+                }
+                if (!data.proposals.division[role].subtitle) {
+                    data.proposals.division[role].subtitle = defaultRoles[role].subtitle;
+                }
+            }
+        }
+
+        // --- 視圖渲染器 ---
+        function renderAll() {
+            // 0. 填補預設值
+            fillDataDefaults(appData);
+
+            // 1. 同步頂部工具列標題
+            document.getElementById('toolbar-meeting-title').innerText = appData.meetingTitle;
+            document.getElementById('a4-title-display').innerText = appData.meetingTitle.split('').join(' ');
+            document.getElementById('edit-title').value = appData.meetingTitle;
+
+            // 2. 同步基本資料
+            document.getElementById('edit-location').value = appData.info.location;
+            document.getElementById('a4-location').value = appData.info.location;
+            
+            document.getElementById('edit-date').value = appData.info.date;
+            document.getElementById('a4-date').value = appData.info.date;
+            
+            document.getElementById('edit-chairman').value = appData.info.chairman;
+            document.getElementById('a4-chairman').value = appData.info.chairman;
+            
+            document.getElementById('edit-recorder').value = appData.info.recorder;
+            document.getElementById('a4-recorder').value = appData.info.recorder;
+            
+            document.getElementById('edit-time').value = appData.info.time;
+            document.getElementById('a4-time').value = appData.info.time;
+            
+            document.getElementById('edit-supporter').value = appData.info.supporter;
+            document.getElementById('a4-supporter').value = appData.info.supporter;
+
+            // 同步提案與工作分配自訂標題到左側輸入框
+            const editProp3 = document.getElementById('edit-prop3-title');
+            if (editProp3) editProp3.value = appData.prop3Title || '';
+            const editProp4 = document.getElementById('edit-prop4-title');
+            if (editProp4) editProp4.value = appData.prop4Title || '';
+            const editProp5 = document.getElementById('edit-prop5-title');
+            if (editProp5) editProp5.value = appData.prop5Title || '';
+
+            const editProp1 = document.getElementById('edit-prop1-title');
+            if (editProp1) editProp1.value = appData.prop1Title || '';
+            const editProp2 = document.getElementById('edit-prop2-title');
+            if (editProp2) editProp2.value = appData.prop2Title || '';
+            const editRolesTitle = document.getElementById('edit-roles-title');
+            if (editRolesTitle) editRolesTitle.value = appData.rolesTitle || '';
+
+            const rolesList = ['prep', 'cook', 'assembly', 'clean'];
+            rolesList.forEach(role => {
+                const titleInput = document.getElementById(`edit-role-${role}-title`);
+                const subtitleInput = document.getElementById(`edit-role-${role}-subtitle`);
+                if (titleInput && appData.proposals.division[role]) {
+                    titleInput.value = appData.proposals.division[role].title || '';
+                }
+                if (subtitleInput && appData.proposals.division[role]) {
+                    subtitleInput.value = appData.proposals.division[role].subtitle || '';
+                }
+            });
+
+            // 3. 渲染編輯器選項表單
+            renderEditorOptions();
+
+            // 3.5. 同步所有標題與說明文字到 A4
+            const a4Prop3Input = document.getElementById('a4-prop3-header-input');
+            if (a4Prop3Input) a4Prop3Input.value = appData.prop3Title || '';
+            const a4Prop3Badge = document.getElementById('a4-prop3-badge');
+            if (a4Prop3Badge) a4Prop3Badge.innerHTML = `<i class="fa-solid fa-users"></i> ${appData.prop3BadgeTitle || '生活公約'}`;
+            const a4Prop3Desc = document.getElementById('a4-prop3-desc');
+            if (a4Prop3Desc) a4Prop3Desc.innerText = appData.prop3Desc || '';
+
+            const a4Prop4Input = document.getElementById('a4-prop4-header-input');
+            if (a4Prop4Input) a4Prop4Input.value = appData.prop4Title || '';
+            const a4Prop4Badge = document.getElementById('a4-prop4-badge');
+            if (a4Prop4Badge) a4Prop4Badge.innerHTML = `<i class="fa-solid fa-users"></i> ${appData.prop4BadgeTitle || '桌遊活動票選'}`;
+            const a4Prop4Desc = document.getElementById('a4-prop4-desc');
+            if (a4Prop4Desc) a4Prop4Desc.innerText = appData.prop4Desc || '';
+
+            const a4Prop5Input = document.getElementById('a4-prop5-header-input');
+            if (a4Prop5Input) a4Prop5Input.value = appData.prop5Title || '';
+            const a4Prop5Badge = document.getElementById('a4-prop5-badge');
+            if (a4Prop5Badge) a4Prop5Badge.innerHTML = `<i class="fa-solid fa-users"></i> ${appData.prop5BadgeTitle || '打掃工作分配表'}`;
+            const a4Prop5Desc = document.getElementById('a4-prop5-desc');
+            if (a4Prop5Desc) a4Prop5Desc.innerText = appData.prop5Desc || '';
+
+            const a4Prop1Input = document.getElementById('a4-prop1-header-input');
+            if (a4Prop1Input) a4Prop1Input.value = appData.prop1Title || '';
+            
+            const a4Prop1Badge = document.getElementById('a4-prop1-badge');
+            if (a4Prop1Badge) a4Prop1Badge.innerHTML = `<i class="fa-solid fa-users"></i> ${appData.prop1BadgeTitle}`;
+            
+            const a4Prop1Desc = document.getElementById('a4-prop1-desc');
+            if (a4Prop1Desc) a4Prop1Desc.innerText = appData.prop1Desc;
+            
+            const a4SectionSelf = document.getElementById('a4-section-self');
+            if (a4SectionSelf) a4SectionSelf.innerHTML = `<i class="fa-solid fa-user"></i> ${appData.prop1SelfTitle}`;
+            
+            const a4DescSelf = document.getElementById('a4-desc-self');
+            if (a4DescSelf) a4DescSelf.innerText = appData.prop1SelfDesc;
+
+            const a4Prop2Input = document.getElementById('a4-prop2-header-input');
+            if (a4Prop2Input) a4Prop2Input.value = appData.prop2Title || '';
+            
+            const a4Prop2Badge = document.getElementById('a4-prop2-badge');
+            if (a4Prop2Badge) a4Prop2Badge.innerHTML = `<i class="fa-solid fa-users"></i> ${appData.prop2BadgeTitle}`;
+            
+            const a4Prop2Desc = document.getElementById('a4-prop2-desc');
+            if (a4Prop2Desc) a4Prop2Desc.innerText = appData.prop2Desc;
+            
+            const a4RolesInput = document.getElementById('a4-roles-badge-input');
+            if (a4RolesInput) a4RolesInput.value = appData.rolesTitle || '';
+            
+            const a4RolesDesc = document.getElementById('a4-roles-desc');
+            if (a4RolesDesc) a4RolesDesc.innerText = appData.rolesDesc;
+
+            // 4. 渲染 A4 預覽畫面中的動態項目
+            renderA4DateOptions();
+            renderA4LocationOptions();
+            updateMenuReference();
+            renderA4PersonalCards();
+            renderA4FoodCards();
+            renderA4DivisionInputs();
+            renderA4RulesCards();
+            renderA4CommitmentTable();
+            renderA4BoardGameCards();
+            renderA4CleaningTable();
+            
+            // 5. 渲染左側個人決定編輯區
+            renderEditorPersonalDecisions();
+
+            // 6. 同步列印排版選項到 DOM
+            document.getElementById('select-print-scale').value = appData.printScale;
+            changePrintScale(appData.printScale, false); 
+
+            document.getElementById('break-before-self').checked = appData.pageBreaks.self;
+            togglePageBreak('self', appData.pageBreaks.self, false);
+
+            document.getElementById('break-before-prop2').checked = appData.pageBreaks.prop2;
+            togglePageBreak('prop2', appData.pageBreaks.prop2, false);
+
+            document.getElementById('break-before-roles').checked = appData.pageBreaks.roles;
+            togglePageBreak('roles', appData.pageBreaks.roles, false);
+
+            if (document.getElementById('break-before-prop3')) {
+                document.getElementById('break-before-prop3').checked = appData.pageBreaks.prop3;
+                togglePageBreak('prop3', appData.pageBreaks.prop3, false);
+            }
+            if (document.getElementById('break-before-prop4')) {
+                document.getElementById('break-before-prop4').checked = appData.pageBreaks.prop4;
+                togglePageBreak('prop4', appData.pageBreaks.prop4, false);
+            }
+            if (document.getElementById('break-before-prop5')) {
+                document.getElementById('break-before-prop5').checked = appData.pageBreaks.prop5;
+                togglePageBreak('prop5', appData.pageBreaks.prop5, false);
+            }
+
+            // 7. 重設編輯狀態
+            if (textEditMode) {
+                setEditable(true);
+            }
+
+            // 8. 儲存暫存
+            saveSessionTemp();
+        }
+
+        // 雙向綁定：從 A4 直接輸入時同步到資料狀態
+        function syncEditor(field) {
+            appData.info[field] = document.getElementById(`a4-${field}`).value;
+            document.getElementById(`edit-${field}`).value = appData.info[field];
+            saveSessionTemp();
+        }
+
+        // 監聽左側輸入並同步至右側
+        document.querySelectorAll('.editor-sidebar input').forEach(input => {
+            input.addEventListener('input', (e) => {
+                const id = e.target.id;
+                if (id === 'edit-title') {
+                    appData.meetingTitle = e.target.value;
+                    document.getElementById('toolbar-meeting-title').innerText = appData.meetingTitle;
+                    document.getElementById('a4-title-display').innerText = appData.meetingTitle.split('').join(' ');
+                } else if (id.startsWith('edit-')) {
+                    const field = id.replace('edit-', '');
+                    if (field.startsWith('pd-') || field.startsWith('prop') || field.startsWith('role')) return; // 排除個人決定與自訂提案/角色欄位
+                    appData.info[field] = e.target.value;
+                    document.getElementById(`a4-${field}`).value = e.target.value;
+                }
+                saveSessionTemp();
+            });
+        });
+
+        // 提案標題與工作分配自訂欄位同步
+        function syncProp1Title(val) {
+            appData.prop1Title = val;
+            const editInput = document.getElementById('edit-prop1-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-prop1-header-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function syncProp2Title(val) {
+            appData.prop2Title = val;
+            const editInput = document.getElementById('edit-prop2-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-prop2-header-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function syncRolesTitle(val) {
+            appData.rolesTitle = val;
+            const editInput = document.getElementById('edit-roles-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-roles-badge-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function syncRoleDetail(role, field, val) {
+            if (!appData.proposals.division[role]) {
+                appData.proposals.division[role] = { name: "", text: "" };
+            }
+            appData.proposals.division[role][field] = val;
+            
+            if (field === 'title') {
+                appData.proposals.division[role].image = null; // 清除已上傳的照片
+                renderAll();
+            } else if (field === 'subtitle') {
+                const el = document.getElementById(`role-${role}-subtitle`);
+                if (el) el.innerText = val;
+            }
+            saveSessionTemp();
+        }
+
+        // --- 1. 提案選項編輯與渲染 ---
+        function renderEditorOptions() {
+            // A. 日期編輯器
+            const dateContainer = document.getElementById('date-options-edit');
+            dateContainer.innerHTML = '';
+            appData.proposals.dateOptions.forEach((opt, idx) => {
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.gap = '6px';
+                row.innerHTML = `
+                    <input type="text" class="form-control" oninput="updateOptionTextDirect('date', ${idx}, this.value)" onblur="renderAll()" style="flex-grow:1;">
+                    ${idx > 0 ? `<button class="btn-action-small btn-action-delete" onclick="removeOption('date', ${idx})"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                `;
+                row.querySelector('.form-control').value = opt.text;
+                dateContainer.appendChild(row);
+            });
+
+            // B. 地點編輯器
+            const locContainer = document.getElementById('location-options-edit');
+            locContainer.innerHTML = '';
+            appData.proposals.locationOptions.forEach((opt, idx) => {
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.gap = '6px';
+                row.innerHTML = `
+                    <input type="text" class="form-control" oninput="updateOptionTextDirect('location', ${idx}, this.value)" onblur="renderAll()" style="flex-grow:1;">
+                    ${idx > 1 ? `<button class="btn-action-small btn-action-delete" onclick="removeOption('location', ${idx})"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                `;
+                row.querySelector('.form-control').value = opt.text;
+                locContainer.appendChild(row);
+            });
+
+            // C. 點心選項編輯器
+            const foodContainer = document.getElementById('food-options-edit');
+            
+            // D. 生活公約規則編輯器
+            const rulesContainer = document.getElementById('rules-options-edit');
+            if (rulesContainer) {
+                rulesContainer.innerHTML = '';
+                appData.proposals.rules.forEach((rule, idx) => {
+                    const row = document.createElement('div');
+                    row.style.backgroundColor = '#1e293b';
+                    row.style.padding = '10px';
+                    row.style.borderRadius = '8px';
+                    row.style.border = '1px solid rgba(255,255,255,0.05)';
+                    row.innerHTML = `
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <label style="font-size:11px; color:#94a3b8; display:flex; justify-content:space-between; align-items:center;">
+                                <span>規則 ${idx+1} 標題</span>
+                                <button class="btn-action-small" onclick="document.getElementById('sidebar-rule-img-${idx}').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                            </label>
+                            <input type="file" id="sidebar-rule-img-${idx}" accept="image/*" style="display:none;" onchange="handleRuleImageUpload(event, ${idx})">
+                            <input type="text" class="form-control rule-title-input" value="${rule.title}" oninput="syncRuleTextDirect(${idx}, 'title', this.value)" style="font-size:13px;" title="輸入文字會清除已上傳的照片">
+                            <label style="font-size:11px; color:#94a3b8;">規則 ${idx+1} 說明</label>
+                            <input type="text" class="form-control rule-subtitle-input" value="${rule.subtitle}" oninput="syncRuleTextDirect(${idx}, 'subtitle', this.value)" style="font-size:13px;">
+                        </div>
+                    `;
+                    rulesContainer.appendChild(row);
+                });
+            }
+
+            // E. 桌遊選項編輯器
+            const boardgameContainer = document.getElementById('boardgame-options-edit');
+            if (boardgameContainer) {
+                boardgameContainer.innerHTML = '';
+                appData.proposals.boardgameOptions.forEach((opt, idx) => {
+                    const card = document.createElement('div');
+                    card.style.backgroundColor = '#1e293b';
+                    card.style.padding = '10px';
+                    card.style.borderRadius = '8px';
+                    card.style.border = '1px solid rgba(255,255,255,0.05)';
+                    card.innerHTML = `
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="file" id="sidebar-game-img-${idx}" accept="image/*" style="display:none;" onchange="handleBoardGameImageUpload(event, ${idx})">
+                            <button class="btn-action-small" onclick="document.getElementById('sidebar-game-img-${idx}').click()" style="padding:6px 10px; margin:0; background-color: var(--primary-amber); color: white;" title="上傳照片"><i class="fa-solid fa-image"></i></button>
+                            <input type="text" class="form-control game-emoji-input" oninput="updateBoardGameEmojiDirect(${idx}, this.value)" onblur="renderAll()" placeholder="表情" style="width:50px; text-align:center;" title="輸入表情會清除已上傳的照片">
+                            <input type="text" class="form-control game-name-input" oninput="updateBoardGameTextDirect(${idx}, this.value)" onblur="renderAll()" placeholder="桌遊名稱" style="flex-grow:1;">
+                            ${idx > 2 ? `
+                            <button class="btn-action-small btn-action-delete" onclick="removeOption('boardgame', ${idx})" style="padding: 6px 8px; margin: 0;"><i class="fa-solid fa-trash-can"></i></button>
+                            ` : ''}
+                        </div>
+                    `;
+                    card.querySelector('.game-emoji-input').value = opt.emoji;
+                    card.querySelector('.game-name-input').value = opt.text;
+                    boardgameContainer.appendChild(card);
+                });
+            }
+
+            // F. 打掃工作項目編輯器
+            const cleaningContainer = document.getElementById('cleaning-options-edit');
+            if (cleaningContainer) {
+                cleaningContainer.innerHTML = '';
+                appData.proposals.divisionCleaning.forEach((task, idx) => {
+                    const card = document.createElement('div');
+                    card.style.backgroundColor = '#1e293b';
+                    card.style.padding = '10px';
+                    card.style.borderRadius = '8px';
+                    card.style.border = '1px solid rgba(255,255,255,0.05)';
+                    card.innerHTML = `
+                        <div style="display:flex; flex-direction:column; gap:6px;">
+                            <label style="font-size:11px; color:#94a3b8; display:flex; justify-content:space-between; align-items:center;">
+                                <span>工作 ${idx+1} 名稱</span>
+                                <button class="btn-action-small" onclick="document.getElementById('sidebar-clean-img-${idx}').click()" style="padding:2px 8px; margin:0; background-color: var(--primary-teal); color: white;" title="上傳照片"><i class="fa-solid fa-image"></i> 上傳圖片</button>
+                            </label>
+                            <input type="file" id="sidebar-clean-img-${idx}" accept="image/*" style="display:none;" onchange="handleCleanImageUpload(event, ${idx})">
+                            <input type="text" class="form-control clean-title-input" value="${task.title}" oninput="syncCleaningTextDirect(${idx}, 'title', this.value)" style="font-size:13px;" title="輸入文字會清除已上傳的照片">
+                            <label style="font-size:11px; color:#94a3b8;">工作 ${idx+1} 說明</label>
+                            <input type="text" class="form-control clean-subtitle-input" value="${task.subtitle}" oninput="syncCleaningTextDirect(${idx}, 'subtitle', this.value)" style="font-size:13px;">
+                        </div>
+                    `;
+                    cleaningContainer.appendChild(card);
+                });
+            }
+            foodContainer.innerHTML = '';
+            appData.proposals.foodOptions.forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.style.backgroundColor = '#1e293b';
+                card.style.padding = '10px';
+                card.style.borderRadius = '8px';
+                card.style.border = '1px solid rgba(255,255,255,0.05)';
+                card.style.marginBottom = '8px';
+                card.innerHTML = `
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="file" id="sidebar-food-img-${idx}" accept="image/*" style="display:none;" onchange="handleFoodImageUpload(event, ${idx})">
+                        <button class="btn-action-small" onclick="document.getElementById('sidebar-food-img-${idx}').click()" style="padding:6px 10px; margin:0; background-color: var(--primary-teal); color: white;" title="上傳照片"><i class="fa-solid fa-image"></i></button>
+                        <input type="text" class="form-control food-emoji-input" oninput="updateFoodEmojiDirect(${idx}, this.value)" onblur="renderAll()" placeholder="表情" style="width:50px; text-align:center;" title="輸入表情會清除已上傳的照片">
+                        <input type="text" class="form-control food-name-input" oninput="updateFoodTextDirect(${idx}, this.value)" onblur="renderAll()" placeholder="點心名稱" style="flex-grow:1;">
+                        ${idx > 1 ? `
+                        <button class="btn-action-small btn-action-delete" onclick="removeOption('food', ${idx})" style="padding: 6px 8px; margin: 0;"><i class="fa-solid fa-trash-can"></i></button>
+                        ` : ''}
+                    </div>
+                `;
+                card.querySelector('.food-emoji-input').value = opt.emoji;
+                card.querySelector('.food-name-input').value = opt.text;
+                foodContainer.appendChild(card);
+            });
+        }
+
+        // --- 提案三、四、五 同步與編輯邏輯 ---
+        function syncProp3Title(val) {
+            appData.prop3Title = val;
+            const editInput = document.getElementById('edit-prop3-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-prop3-header-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function syncProp4Title(val) {
+            appData.prop4Title = val;
+            const editInput = document.getElementById('edit-prop4-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-prop4-header-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function syncProp5Title(val) {
+            appData.prop5Title = val;
+            const editInput = document.getElementById('edit-prop5-title');
+            if (editInput) editInput.value = val;
+            const a4Input = document.getElementById('a4-prop5-header-input');
+            if (a4Input && document.activeElement !== a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        // --- A4 提案三 生活公約渲染 ---
+        function renderA4RulesCards() {
+            const container = document.getElementById('a4-rules-grid');
+            if (!container) return;
+            container.innerHTML = '';
+            appData.proposals.rules.forEach((rule, idx) => {
+                const card = document.createElement('div');
+                card.className = 'rule-card';
+                let visualHtml = '';
+                if (rule.image) {
+                    visualHtml = `<img src="${rule.image}" style="width:100px; height:100px; object-fit:cover; display:block; margin: 0 auto 10px auto; border-radius:8px; cursor:pointer;" onclick="document.getElementById('rule-img-upload-${idx}').click();" title="點擊更換照片">`;
+                }
+
+                card.innerHTML = `
+                    <input type="file" id="rule-img-upload-${idx}" accept="image/*" style="display:none;" onchange="handleRuleImageUpload(event, ${idx})">
+                    ${visualHtml}
+                    <div class="rule-card-title" onclick="document.getElementById('rule-img-upload-${idx}').click();" style="cursor:pointer;" title="點擊上傳照片">
+                        <span class="rule-title-span" id="rule-title-text-${idx}">${rule.title}</span>
+                    </div>
+                    <div class="rule-card-desc rule-subtitle">
+                        <span class="rule-subtitle-span" id="rule-subtitle-text-${idx}">${rule.subtitle}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderA4CommitmentTable() {
+            const tbody = document.getElementById('a4-commitments-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            // Ensure commitments length matches personalDecisions
+            while (appData.proposals.commitments.length < appData.proposals.personalDecisions.length) {
+                appData.proposals.commitments.push({ name: "", r1: false, r2: false, r3: false, r4: false, signature: "" });
+            }
+
+            // Sync rule header titles dynamically to A4 table header columns (with emojis/icons!)
+            appData.proposals.rules.forEach((rule, rIdx) => {
+                const headerEl = document.getElementById(`a4-rule-header-${rIdx}`);
+                if (headerEl) {
+                    headerEl.innerText = rule.title;
+                }
+            });
+
+            appData.proposals.commitments.forEach((commit, idx) => {
+                const personalName = appData.proposals.personalDecisions[idx]?.name || '';
+                commit.name = personalName;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="text-align: center; font-weight: bold; border: 3px solid var(--border-color); padding: 12px; font-size: 18px;">
+                        <input type="text" class="input-line commitment-name" id="input-commitment-${idx}-name" value="${commit.name}" placeholder="" style="width: 90%; font-size: 18px; text-align: center;" oninput="syncCommitmentName(${idx}, this.value)">
+                    </td>
+                    <td style="text-align: center; border: 3px solid var(--border-color); padding: 12px; cursor: pointer;" onclick="toggleCommitmentCheck(${idx}, 'r1')">
+                        <span class="checkbox-custom ${commit.r1 ? 'checked' : ''}" style="${commit.r1 ? 'border-color: var(--primary-purple); background-color: var(--primary-purple-light); color: var(--primary-purple);' : ''}"><i class="fa-solid fa-check"></i></span>
+                    </td>
+                    <td style="text-align: center; border: 3px solid var(--border-color); padding: 12px; cursor: pointer;" onclick="toggleCommitmentCheck(${idx}, 'r2')">
+                        <span class="checkbox-custom ${commit.r2 ? 'checked' : ''}" style="${commit.r2 ? 'border-color: var(--primary-purple); background-color: var(--primary-purple-light); color: var(--primary-purple);' : ''}"><i class="fa-solid fa-check"></i></span>
+                    </td>
+                    <td style="text-align: center; border: 3px solid var(--border-color); padding: 12px; cursor: pointer;" onclick="toggleCommitmentCheck(${idx}, 'r3')">
+                        <span class="checkbox-custom ${commit.r3 ? 'checked' : ''}" style="${commit.r3 ? 'border-color: var(--primary-purple); background-color: var(--primary-purple-light); color: var(--primary-purple);' : ''}"><i class="fa-solid fa-check"></i></span>
+                    </td>
+                    <td style="text-align: center; border: 3px solid var(--border-color); padding: 12px; cursor: pointer;" onclick="toggleCommitmentCheck(${idx}, 'r4')">
+                        <span class="checkbox-custom ${commit.r4 ? 'checked' : ''}" style="${commit.r4 ? 'border-color: var(--primary-purple); background-color: var(--primary-purple-light); color: var(--primary-purple);' : ''}"><i class="fa-solid fa-check"></i></span>
+                    </td>
+                    <td style="text-align: center; border: 3px solid var(--border-color); padding: 12px;">
+                        <input type="text" class="input-line commitment-signature" id="input-commitment-${idx}-sig" value="${commit.signature || ''}" placeholder="" style="width: 90%; font-size: 18px; text-align: center; color: var(--primary-purple);" oninput="syncCommitmentSig(${idx}, this.value)">
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function syncCommitmentName(idx, val) {
+            appData.proposals.commitments[idx].name = val;
+            appData.proposals.personalDecisions[idx].name = val;
+            
+            // Sync to A4 page 1 name input
+            const p1Inputs = document.querySelectorAll('#a4-personal-grid .student-name');
+            if (p1Inputs && p1Inputs[idx]) p1Inputs[idx].value = val;
+
+            // Sync to sidebar name input
+            const sidebarInput = document.getElementById(`edit-pd-${idx}-name`);
+            if (sidebarInput) sidebarInput.value = val;
+
+            saveSessionTemp();
+        }
+
+        function syncCommitmentSig(idx, val) {
+            appData.proposals.commitments[idx].signature = val;
+            saveSessionTemp();
+        }
+
+        function toggleCommitmentCheck(idx, ruleKey) {
+            appData.proposals.commitments[idx][ruleKey] = !appData.proposals.commitments[idx][ruleKey];
+            renderAll();
+        }
+
+        // --- A4 提案四 桌遊票選渲染 ---
+        function renderA4BoardGameCards() {
+            const container = document.getElementById('a4-boardgame-container');
+            if (!container) return;
+            container.innerHTML = '';
+            appData.proposals.boardgameOptions.forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.className = `game-card ${opt.checked ? 'selected' : ''}`;
+                let visualHtml = '';
+                if (opt.image) {
+                    visualHtml = `<img src="${opt.image}" class="game-image" style="width: 120px; height: 120px; object-fit: cover; margin: 0 auto 10px auto; display: block; border-radius: 8px; cursor: pointer;" onclick="document.getElementById('game-img-upload-${idx}').click();" title="點擊更換照片">`;
+                } else {
+                    visualHtml = `<div class="game-emoji" style="cursor: pointer;" onclick="document.getElementById('game-img-upload-${idx}').click();" title="點擊上傳照片">${opt.emoji}</div>`;
+                }
+
+                card.innerHTML = `
+                    <input type="file" id="game-img-upload-${idx}" accept="image/*" style="display:none;" onchange="handleBoardGameImageUpload(event, ${idx})">
+                    ${visualHtml}
+                    <input type="text" id="game-opt-input-${idx}" class="game-title-input game-title" placeholder="請填寫桌遊名稱..." oninput="syncBoardGameOptionText(${idx}, this.value)" onblur="renderAll();">
+                    <div class="option-item ${opt.checked ? 'checked' : ''}" style="${opt.checked ? 'color: var(--primary-amber);' : ''}">
+                        <span class="checkbox-custom" style="${opt.checked ? 'border-color: var(--primary-amber); background-color: var(--primary-amber-light); color: var(--primary-amber);' : ''}"><i class="fa-solid fa-check"></i></span>
+                        <span style="font-weight: bold;">投這一票</span>
+                    </div>
+                    <div class="food-card-actions no-print" style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px;">
+                        <button class="btn-inline-edit" onclick="editOptionPrompt('boardgame', ${idx}); event.stopPropagation();" style="margin: 0;" title="編輯選項">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        ${idx > 2 ? `
+                        <button class="btn-inline-delete" onclick="removeOptionPrompt('boardgame', ${idx}); event.stopPropagation();" style="margin: 0;" title="刪除選項">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                card.querySelector('.game-title-input').value = opt.text;
+                card.onclick = (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.closest('.food-card-actions') || e.target.classList.contains('game-emoji') || e.target.classList.contains('game-image')) {
+                        return;
+                    }
+                    selectBoardGameCard(idx);
+                };
+                container.appendChild(card);
+            });
+
+            // Add button row
+            let oldAddRow = document.getElementById('a4-game-add-row');
+            if (oldAddRow) oldAddRow.remove();
+            const addBtnRow = document.createElement('div');
+            addBtnRow.id = 'a4-game-add-row';
+            addBtnRow.className = 'no-print';
+            addBtnRow.style.marginTop = '10px';
+            addBtnRow.style.marginBottom = '15px';
+            addBtnRow.innerHTML = `
+                <button class="btn-inline-add" onclick="addCustomOption('boardgame'); event.stopPropagation();">
+                    <i class="fa-solid fa-plus"></i> 新增桌遊選項
+                </button>
+            `;
+            container.parentNode.insertBefore(addBtnRow, container.nextSibling);
+        }
+
+        function selectBoardGameCard(selectedIdx) {
+            appData.proposals.boardgameOptions.forEach((opt, idx) => {
+                opt.checked = (idx === selectedIdx);
+            });
+            renderAll();
+        }
+
+        function syncBoardGameOptionText(idx, val) {
+            appData.proposals.boardgameOptions[idx].text = val;
+            const container = document.getElementById('boardgame-options-edit');
+            if (container) {
+                const nameInputs = container.querySelectorAll('input[placeholder="桌遊名稱"]');
+                if (nameInputs && nameInputs[idx]) {
+                    nameInputs[idx].value = val;
+                }
+            }
+            saveSessionTemp();
+        }
+
+        // --- A4 提案五 打掃工作分配表渲染 ---
+        function renderA4CleaningTable() {
+            const tbody = document.getElementById('a4-cleaning-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            appData.proposals.divisionCleaning.forEach((task, idx) => {
+                const tr = document.createElement('tr');
+                    let visualHtml = '';
+                if (task.image) {
+                    visualHtml = `<img src="${task.image}" style="width:80px; height:80px; object-fit:cover; display:block; margin-bottom: 5px; border-radius:8px; cursor:pointer;" onclick="document.getElementById('clean-img-upload-${idx}').click();" title="點擊更換照片">`;
+                }
+
+                tr.innerHTML = `
+                    <th style="border: 3px solid var(--border-color); padding: 14px; background-color: #f1f5f9; font-size: 19px; font-weight: bold; width: 32%; text-align: left;">
+                        <input type="file" id="clean-img-upload-${idx}" accept="image/*" style="display:none;" onchange="handleCleanImageUpload(event, ${idx})">
+                        ${visualHtml}
+                        <div class="cleaning-task-title" style="font-size: 22px; margin-bottom: 5px; cursor:pointer;" onclick="document.getElementById('clean-img-upload-${idx}').click();" title="點擊上傳照片">${task.title}</div>
+                        <div class="cleaning-task-subtitle" style="font-size: 13px; color: #64748b; font-weight: normal; margin-top: 4px;">${task.subtitle}</div>
+                    </th>
+                    <td style="border: 3px solid var(--border-color); padding: 14px;">
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <input type="text" class="input-line cleaning-name-input" id="input-cleaning-${idx}-name" value="${task.name || ''}" placeholder="" style="width: 100%; font-size: 19px; font-weight: bold; text-align: left; color: var(--primary-emerald);">
+                            <input type="text" class="input-line" id="input-cleaning-${idx}-text" value="${task.text || ''}" placeholder="" style="width: 100%; font-size:16px;">
+                        </div>
+                    </td>
+                `;
+                
+                const nameInput = tr.querySelector(`#input-cleaning-${idx}-name`);
+                const textInput = tr.querySelector(`#input-cleaning-${idx}-text`);
+                
+                nameInput.oninput = (e) => {
+                    appData.proposals.divisionCleaning[idx].name = e.target.value;
+                    saveSessionTemp();
+                };
+                textInput.oninput = (e) => {
+                    appData.proposals.divisionCleaning[idx].text = e.target.value;
+                    saveSessionTemp();
+                };
+                
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 選項編輯更新事件 (保留相容性)
+        function updateOptionText(type, idx, val) {
+            if (type === 'date') {
+                appData.proposals.dateOptions[idx].text = val;
+            } else if (type === 'location') {
+                const oldKey = appData.proposals.locationOptions[idx].text;
+                appData.proposals.locationOptions[idx].text = val;
+                if (appData.proposals.personalFood[oldKey]) {
+                    appData.proposals.personalFood[val] = appData.proposals.personalFood[oldKey];
+                    delete appData.proposals.personalFood[oldKey];
+                } else if (!appData.proposals.personalFood[val]) {
+                    appData.proposals.personalFood[val] = [{ text: "選項一", checked: false }, { text: "選項二", checked: false }];
+                }
+            }
+            renderAll();
+        }
+
+        function updateFoodText(idx, val) {
+            appData.proposals.foodOptions[idx].text = val;
+            renderAll();
+        }
+
+        function updateFoodEmoji(idx, val) {
+            appData.proposals.foodOptions[idx].emoji = val;
+            appData.proposals.foodOptions[idx].image = null; // 清除已上傳的照片
+            renderAll();
+        }
+
+        function syncRuleTextDirect(idx, field, val) {
+            appData.proposals.rules[idx][field] = val;
+            if (field === 'title') {
+                appData.proposals.rules[idx].image = null; // 清除已上傳的照片
+                renderAll();
+                const el = document.getElementById(`rule-title-text-${idx}`);
+                if (el) el.innerText = val;
+                const headerEl = document.getElementById(`a4-rule-header-${idx}`);
+                if (headerEl) headerEl.innerText = val;
+            } else if (field === 'subtitle') {
+                const el = document.getElementById(`rule-subtitle-text-${idx}`);
+                if (el) el.innerText = val;
+            }
+            saveSessionTemp();
+        }
+
+        function syncCleaningTextDirect(idx, field, val) {
+            appData.proposals.divisionCleaning[idx][field] = val;
+            if (field === 'title') {
+                appData.proposals.divisionCleaning[idx].image = null; // 清除已上傳的照片
+                renderAll();
+            }
+            const container = document.getElementById('a4-table-cleaning');
+            if (container) {
+                const row = container.querySelector(`tr:nth-child(${idx+1})`);
+                if (row) {
+                    const el = field === 'title' ? row.querySelector('.cleaning-task-title') : row.querySelector('.cleaning-task-subtitle');
+                    if (el) el.innerText = val;
+                }
+            }
+            saveSessionTemp();
+        }
+
+        function updateOptionTextDirect(type, idx, val) {
+            if (type === 'date') {
+                appData.proposals.dateOptions[idx].text = val;
+                const a4Input = document.getElementById(`date-opt-input-${idx}`);
+                if (a4Input) a4Input.value = val;
+            } else if (type === 'location') {
+                const oldKey = appData.proposals.locationOptions[idx].text;
+                appData.proposals.locationOptions[idx].text = val;
+                const a4Input = document.getElementById(`location-opt-input-${idx}`);
+                if (a4Input) a4Input.value = val;
+                
+                // 同時更新個人食物分流的 Key
+                if (appData.proposals.personalFood[oldKey]) {
+                    appData.proposals.personalFood[val] = appData.proposals.personalFood[oldKey];
+                    delete appData.proposals.personalFood[oldKey];
+                } else if (!appData.proposals.personalFood[val]) {
+                    appData.proposals.personalFood[val] = [{ text: "主餐一", checked: false }, { text: "主餐二", checked: false }];
+                }
+            }
+            saveSessionTemp();
+        }
+
+        function updateFoodTextDirect(idx, val) {
+            appData.proposals.foodOptions[idx].text = val;
+            const a4Input = document.getElementById(`food-opt-input-${idx}`);
+            if (a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+
+        function updateBoardGameEmoji(idx, val) {
+            appData.proposals.boardgameOptions[idx].emoji = val;
+            appData.proposals.boardgameOptions[idx].image = null;
+            renderAll();
+        }
+
+        function updateBoardGameTextDirect(idx, val) {
+            appData.proposals.boardgameOptions[idx].text = val;
+            const a4Input = document.getElementById(`game-opt-input-${idx}`);
+            if (a4Input) a4Input.value = val;
+            saveSessionTemp();
+        }
+
+        function updateBoardGameEmojiDirect(idx, val) {
+            appData.proposals.boardgameOptions[idx].emoji = val;
+            if (appData.proposals.boardgameOptions[idx].image) {
+                appData.proposals.boardgameOptions[idx].image = null;
+                renderAll();
+            } else {
+                const a4Cards = document.querySelectorAll('#a4-boardgame-container .game-card');
+                if (a4Cards && a4Cards[idx]) {
+                    const emojiDiv = a4Cards[idx].querySelector('.game-emoji');
+                    if (emojiDiv) emojiDiv.innerText = val;
+                }
+            }
+            saveSessionTemp();
+        }
+
+        function updateFoodEmojiDirect(idx, val) {
+            appData.proposals.foodOptions[idx].emoji = val;
+            if (appData.proposals.foodOptions[idx].image) {
+                appData.proposals.foodOptions[idx].image = null; // 更改表情時自動清除照片
+                renderAll();
+            } else {
+                const a4Cards = document.querySelectorAll('#a4-food-container .food-card');
+                if (a4Cards && a4Cards[idx]) {
+                    const emojiDiv = a4Cards[idx].querySelector('.food-emoji');
+                    if (emojiDiv) emojiDiv.innerText = val;
+                }
+            }
+            saveSessionTemp();
+        }
+
+
+        function addCustomOption(type) {
+            if (type === 'date') {
+                appData.proposals.dateOptions.push({
+                    id: "date-o" + (appData.proposals.dateOptions.length + 1),
+                    text: "其他日期選項",
+                    checked: false
+                });
+            } else if (type === 'location') {
+                const newLocName = "🏪 新店家餐廳";
+                appData.proposals.locationOptions.push({
+                    id: "loc-o" + (appData.proposals.locationOptions.length + 1),
+                    text: newLocName,
+                    checked: false
+                });
+                appData.proposals.personalFood[newLocName] = [
+                    { text: "主餐一", checked: false },
+                    { text: "主餐二", checked: false },
+                    { text: "點心", checked: false }
+                ];
+            } else if (type === 'food') {
+                appData.proposals.foodOptions.push({
+                    id: "food-o" + (appData.proposals.foodOptions.length + 1),
+                    text: "新點心選項",
+                    emoji: "🍰",
+                    checked: false
+                });
+            }
+            renderAll();
+        }
+
+        function removeOption(type, idx) {
+            if (type === 'date') {
+                appData.proposals.dateOptions.splice(idx, 1);
+            } else if (type === 'location') {
+                const key = appData.proposals.locationOptions[idx].text;
+                appData.proposals.locationOptions.splice(idx, 1);
+                delete appData.proposals.personalFood[key];
+            } else if (type === 'food') {
+                appData.proposals.foodOptions.splice(idx, 1);
+            } else if (type === 'boardgame') {
+                appData.proposals.boardgameOptions.splice(idx, 1);
+            }
+            renderAll();
+        }
+
+        // --- 2. 左側個人自決 4人份編輯區渲染 ---
+        function renderEditorPersonalDecisions() {
+            const container = document.getElementById('sidebar-personal-decisions-container');
+            container.innerHTML = '';
+            
+            appData.proposals.personalDecisions.forEach((dec, idx) => {
+                const div = document.createElement('div');
+                div.style.marginBottom = '12px';
+                div.style.padding = '10px';
+                div.style.backgroundColor = '#1e293b';
+                div.style.borderRadius = '8px';
+                div.style.border = '1px solid rgba(255,255,255,0.05)';
+                div.innerHTML = `
+                    <div style="font-size:13px; font-weight:bold; color:#fff; margin-bottom:8px; display:flex; justify-content:space-between;">
+                        <span>👤 學生 ${idx+1}</span>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-bottom:6px;">
+                        <input type="text" id="edit-pd-${idx}-name" class="form-control" value="${dec.name}" placeholder="姓名" style="width:30%; font-size:13px; padding:6px 10px;">
+                        <input type="text" id="edit-pd-${idx}-order" class="form-control" value="${dec.order}" placeholder="我想點" style="width:45%; font-size:13px; padding:6px 10px;">
+                        <input type="text" id="edit-pd-${idx}-cost" class="form-control" value="${dec.cost}" placeholder="金額" style="width:25%; font-size:13px; padding:6px 10px;">
+                    </div>
+                `;
+                
+                // 綁定事件
+                const nameInput = div.querySelector(`#edit-pd-${idx}-name`);
+                const orderInput = div.querySelector(`#edit-pd-${idx}-order`);
+                const costInput = div.querySelector(`#edit-pd-${idx}-cost`);
+                
+                nameInput.oninput = (e) => {
+                    appData.proposals.personalDecisions[idx].name = e.target.value;
+                    const a4Input = document.querySelector(`#a4-personal-grid .personal-card:nth-child(${idx+1}) .student-name`);
+                    if (a4Input) a4Input.value = e.target.value;
+                    saveSessionTemp();
+                };
+                orderInput.oninput = (e) => {
+                    appData.proposals.personalDecisions[idx].order = e.target.value;
+                    const a4Input = document.querySelector(`#a4-personal-grid .personal-card:nth-child(${idx+1}) .student-order`);
+                    if (a4Input) a4Input.value = e.target.value;
+                    saveSessionTemp();
+                };
+                costInput.oninput = (e) => {
+                    appData.proposals.personalDecisions[idx].cost = e.target.value;
+                    const a4Input = document.querySelector(`#a4-personal-grid .personal-card:nth-child(${idx+1}) .student-cost`);
+                    if (a4Input) a4Input.value = e.target.value;
+                    saveSessionTemp();
+                };
+                
+                container.appendChild(div);
+            });
+        }
+
+        // --- 3. A4 預覽畫面動態生成與點擊互動 ---
+
+        // A. 渲染 A4 日期多數決選項
+        function renderA4DateOptions() {
+            const container = document.getElementById('a4-date-options');
+            container.innerHTML = '';
+            appData.proposals.dateOptions.forEach((opt, idx) => {
+                const item = document.createElement('div');
+                item.className = `option-item ${opt.checked ? 'checked' : ''}`;
+                
+                item.innerHTML = `
+                    <span class="checkbox-custom" onclick="toggleDateSelect(${idx}); event.stopPropagation();"><i class="fa-solid fa-check"></i></span>
+                    <input type="text" class="option-input-inline" id="date-opt-input-${idx}" placeholder="" oninput="syncDateOptionText(${idx}, this.value)" onblur="renderAll();">
+                    <button class="btn-inline-edit no-print" onclick="editOptionPrompt('date', ${idx}); event.stopPropagation();" title="編輯選項">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    ${idx > 0 ? `
+                    <button class="btn-inline-delete no-print" onclick="removeOptionPrompt('date', ${idx}); event.stopPropagation();" title="刪除選項">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    ` : ''}
+                `;
+                item.querySelector('.option-input-inline').value = opt.text;
+                item.onclick = (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.closest('.btn-inline-edit') || e.target.closest('.btn-inline-delete')) {
+                        return;
+                    }
+                    toggleDateSelect(idx);
+                };
+                container.appendChild(item);
+            });
+
+            // 螢幕上顯示的 "+ 新增選項" 按鈕
+            const addBtnRow = document.createElement('div');
+            addBtnRow.className = 'no-print';
+            addBtnRow.style.marginTop = '4px';
+            addBtnRow.innerHTML = `
+                <button class="btn-inline-add" onclick="addCustomOption('date'); event.stopPropagation();">
+                    <i class="fa-solid fa-plus"></i> 新增日期選項
+                </button>
+            `;
+            container.appendChild(addBtnRow);
+        }
+
+        function toggleDateSelect(idx) {
+            appData.proposals.dateOptions[idx].checked = !appData.proposals.dateOptions[idx].checked;
+            renderAll();
+        }
+
+        // B. 渲染 A4 地點多數決選項
+        function renderA4LocationOptions() {
+            const container = document.getElementById('a4-location-options');
+            container.innerHTML = '';
+            
+            appData.proposals.locationOptions.forEach((opt, idx) => {
+                const item = document.createElement('div');
+                item.className = `option-item ${opt.checked ? 'checked' : ''}`;
+                item.innerHTML = `
+                    <span class="checkbox-custom" onclick="toggleLocationSelect(${idx}); event.stopPropagation();"><i class="fa-solid fa-check"></i></span>
+                    <input type="text" class="option-input-inline" id="location-opt-input-${idx}" placeholder="" oninput="syncLocationOptionText(${idx}, this.value)" onblur="renderAll();">
+                    <button class="btn-inline-edit no-print" onclick="editOptionPrompt('location', ${idx}); event.stopPropagation();" title="編輯選項">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    ${idx > 0 ? `
+                    <button class="btn-inline-delete no-print" onclick="removeOptionPrompt('location', ${idx}); event.stopPropagation();" title="刪除選項">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    ` : ''}
+                `;
+                item.querySelector('.option-input-inline').value = opt.text;
+                item.onclick = (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.closest('.btn-inline-edit') || e.target.closest('.btn-inline-delete')) {
+                        return;
+                    }
+                    toggleLocationSelect(idx);
+                };
+                container.appendChild(item);
+            });
+
+            // 螢幕上顯示的 "+ 新增選項" 按鈕
+            const addBtnRow = document.createElement('div');
+            addBtnRow.className = 'no-print';
+            addBtnRow.style.marginTop = '4px';
+            addBtnRow.innerHTML = `
+                <button class="btn-inline-add" onclick="addCustomOption('location'); event.stopPropagation();">
+                    <i class="fa-solid fa-plus"></i> 新增地點選項
+                </button>
+            `;
+            container.appendChild(addBtnRow);
+        }
+
+        function toggleLocationSelect(selectedIdx) {
+            appData.proposals.locationOptions.forEach((opt, idx) => {
+                opt.checked = (idx === selectedIdx);
+            });
+            renderAll();
+        }
+
+        function editOptionPrompt(type, idx) {
+            const options = type === 'date' ? appData.proposals.dateOptions : 
+                            (type === 'location' ? appData.proposals.locationOptions : 
+                            (type === 'food' ? appData.proposals.foodOptions : appData.proposals.boardgameOptions));
+            const oldText = options[idx].text;
+            const label = type === 'date' ? '日期' : (type === 'location' ? '地點' : (type === 'food' ? '點心名稱' : '桌遊名稱'));
+            const newText = prompt(`請輸入新的${label}：`, oldText);
+            if (newText !== null) {
+                const trimmed = newText.trim();
+                if (trimmed) {
+                    if (type === 'date') {
+                        syncDateOptionText(idx, trimmed);
+                    } else if (type === 'location') {
+                        syncLocationOptionText(idx, trimmed);
+                    } else if (type === 'food') {
+                        syncFoodOptionText(idx, trimmed);
+                    } else if (type === 'boardgame') {
+                        syncBoardGameOptionText(idx, trimmed);
+                    }
+                    renderAll();
+                }
+            }
+
+            if (type === 'food' || type === 'boardgame') {
+                const labelEmoji = type === 'food' ? '點心' : '桌遊';
+                const oldEmoji = options[idx].emoji;
+                const newEmoji = prompt(`請輸入${labelEmoji}表情符號 (Emoji)：`, oldEmoji);
+                if (newEmoji !== null) {
+                    const trimmedEmoji = newEmoji.trim();
+                    if (trimmedEmoji) {
+                        if (type === 'food') {
+                            updateFoodEmoji(idx, trimmedEmoji);
+                        } else {
+                            updateBoardGameEmoji(idx, trimmedEmoji);
+                        }
+                    }
+                }
+            }
+        }
+
+        function removeOptionPrompt(type, idx) {
+            const options = type === 'date' ? appData.proposals.dateOptions : 
+                            (type === 'location' ? appData.proposals.locationOptions : 
+                            (type === 'food' ? appData.proposals.foodOptions : appData.proposals.boardgameOptions));
+            const text = options[idx].text;
+            if (confirm(`確定要刪除「${text}」此選項嗎？`)) {
+                removeOption(type, idx);
+            }
+        }
+
+        // C. 更新菜單選擇參考
+        function updateMenuReference() {
+            const activeLoc = appData.proposals.locationOptions.find(o => o.checked);
+            const refText = document.getElementById('menu-reference-text');
+            if (activeLoc) {
+                const locName = activeLoc.text;
+                let foodItems = [];
+                if (locName.includes("牛排")) {
+                    foodItems = ["牛排 (200元)", "豬排 (180元)", "雞排 (190元)"];
+                } else if (locName.includes("八方雲集")) {
+                    foodItems = ["招牌水餃 (6元/顆)", "招牌鍋貼 (6.5元/顆)", "酸辣湯 (35元)", "乾麵 (45元)"];
+                } else {
+                    const foods = appData.proposals.personalFood[locName] || [];
+                    foodItems = foods.map(f => f.text);
+                }
+                refText.innerHTML = `大家投票想去 <strong>${locName}</strong>。餐點參考：<span style="color:#c2410c; font-weight:bold;">${foodItems.length > 0 ? foodItems.join('、') : '自由填寫'}</span>`;
+            } else {
+                refText.innerHTML = "請先在上方「我想去哪裡」投出多數決地點";
+            }
+        }
+
+        // D. 渲染 4個個人決定卡片 (2x2網格)
+        function renderA4PersonalCards() {
+            const container = document.getElementById('a4-personal-grid');
+            container.innerHTML = '';
+            
+            appData.proposals.personalDecisions.forEach((dec, idx) => {
+                const card = document.createElement('div');
+                card.className = 'personal-card';
+                card.innerHTML = `
+                    <div class="personal-card-title">👤 學生 ${idx + 1}</div>
+                    <div class="personal-field">
+                        <span class="field-label">姓名：</span>
+                        <input type="text" class="input-line student-name" value="${dec.name}" placeholder="" oninput="syncPersonalCard(${idx}, 'name', this.value)">
+                    </div>
+                    <div class="personal-field">
+                        <span class="field-label">我想點：</span>
+                        <input type="text" class="input-line student-order" value="${dec.order}" placeholder="" oninput="syncPersonalCard(${idx}, 'order', this.value)">
+                    </div>
+                    <div class="personal-field">
+                        <span class="field-label">花費：</span>
+                        <input type="text" class="input-line student-cost" style="width: 70px; text-align:center;" value="${dec.cost}" placeholder="" oninput="syncPersonalCard(${idx}, 'cost', this.value)"> 元
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function syncPersonalCard(idx, field, value) {
+            appData.proposals.personalDecisions[idx][field] = value;
+            // 同步左邊
+            const editInput = document.getElementById(`edit-pd-${idx}-${field}`);
+            if (editInput) {
+                editInput.value = value;
+            }
+            saveSessionTemp();
+        }
+
+        function syncDateOptionText(idx, val) {
+            appData.proposals.dateOptions[idx].text = val;
+            const container = document.getElementById('date-options-edit');
+            if (container) {
+                const inputs = container.querySelectorAll('input');
+                if (inputs && inputs[idx]) {
+                    inputs[idx].value = val;
+                }
+            }
+            saveSessionTemp();
+        }
+
+        function syncLocationOptionText(idx, val) {
+            const oldKey = appData.proposals.locationOptions[idx].text;
+            appData.proposals.locationOptions[idx].text = val;
+            
+            const container = document.getElementById('location-options-edit');
+            if (container) {
+                const inputs = container.querySelectorAll('input');
+                if (inputs && inputs[idx]) {
+                    inputs[idx].value = val;
+                }
+            }
+
+            if (appData.proposals.personalFood[oldKey]) {
+                appData.proposals.personalFood[val] = appData.proposals.personalFood[oldKey];
+                delete appData.proposals.personalFood[oldKey];
+            } else if (!appData.proposals.personalFood[val]) {
+                appData.proposals.personalFood[val] = [{ text: "主餐一", checked: false }, { text: "主餐二", checked: false }];
+            }
+            
+            updateMenuReference();
+            saveSessionTemp();
+        }
+
+        function syncFoodOptionText(idx, val) {
+            appData.proposals.foodOptions[idx].text = val;
+            const container = document.getElementById('food-options-edit');
+            if (container) {
+                const nameInputs = container.querySelectorAll('input[placeholder="點心名稱"]');
+                if (nameInputs && nameInputs[idx]) {
+                    nameInputs[idx].value = val;
+                }
+            }
+            saveSessionTemp();
+        }
+        // E. 渲染點心投票卡片
+        function renderA4FoodCards() {
+            const container = document.getElementById('a4-food-container');
+            container.innerHTML = '';
+            appData.proposals.foodOptions.forEach((opt, idx) => {
+                const card = document.createElement('div');
+                card.className = `food-card ${opt.checked ? 'selected' : ''}`;
+                let visualHtml = '';
+                if (opt.image) {
+                    visualHtml = `<img src="${opt.image}" class="food-image" style="width: 120px; height: 120px; object-fit: cover; margin: 0 auto 10px auto; display: block; border-radius: 8px; cursor: pointer;" onclick="document.getElementById('food-img-upload-${idx}').click();" title="點擊更換照片">`;
+                } else {
+                    visualHtml = `<div class="food-emoji" style="cursor: pointer;" onclick="document.getElementById('food-img-upload-${idx}').click();" title="點擊上傳照片">${opt.emoji}</div>`;
+                }
+
+                card.innerHTML = `
+                    <input type="file" id="food-img-upload-${idx}" accept="image/*" style="display:none;" onchange="handleFoodImageUpload(event, ${idx})">
+                    ${visualHtml}
+                    <input type="text" id="food-opt-input-${idx}" class="food-title-input food-title" placeholder="請填寫點心名稱..." oninput="syncFoodOptionText(${idx}, this.value)" onblur="renderAll();">
+                    <div class="option-item ${opt.checked ? 'checked' : ''}">
+                        <span class="checkbox-custom"><i class="fa-solid fa-check"></i></span>
+                        <span style="font-weight: bold;">投這一票</span>
+                    </div>
+                    <div class="food-card-actions no-print" style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px;">
+                        <button class="btn-inline-edit" onclick="editOptionPrompt('food', ${idx}); event.stopPropagation();" style="margin: 0;" title="編輯選項">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        ${idx > 1 ? `
+                        <button class="btn-inline-delete" onclick="removeOptionPrompt('food', ${idx}); event.stopPropagation();" style="margin: 0;" title="刪除選項">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                card.querySelector('.food-title-input').value = opt.text;
+                card.onclick = (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.closest('.food-card-actions') || e.target.classList.contains('food-emoji') || e.target.classList.contains('food-image')) {
+                        return;
+                    }
+                    selectFoodCard(idx);
+                };
+                container.appendChild(card);
+            });
+
+            // 螢幕上顯示的 "+ 新增點心選項" 按鈕
+            let oldAddRow = document.getElementById('a4-food-add-row');
+            if (oldAddRow) {
+                oldAddRow.remove();
+            }
+            const addBtnRow = document.createElement('div');
+            addBtnRow.id = 'a4-food-add-row';
+            addBtnRow.className = 'no-print';
+            addBtnRow.style.marginTop = '10px';
+            addBtnRow.style.marginBottom = '15px';
+            addBtnRow.innerHTML = `
+                <button class="btn-inline-add" onclick="addCustomOption('food'); event.stopPropagation();">
+                    <i class="fa-solid fa-plus"></i> 新增點心選項
+                </button>
+            `;
+            container.parentNode.insertBefore(addBtnRow, container.nextSibling);
+        }
+        function selectFoodCard(selectedIdx) {
+            appData.proposals.foodOptions.forEach((opt, idx) => {
+                opt.checked = (idx === selectedIdx);
+            });
+            renderAll();
+        }
+
+        function handleFoodImageUpload(event, idx) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appData.proposals.foodOptions[idx].image = e.target.result;
+                    renderAll();
+                    saveSessionTemp();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleBoardGameImageUpload(event, idx) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appData.proposals.boardgameOptions[idx].image = e.target.result;
+                    renderAll();
+                    saveSessionTemp();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleRoleImageUpload(event, role) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (!appData.proposals.division[role]) {
+                        appData.proposals.division[role] = { name: "", text: "" };
+                    }
+                    appData.proposals.division[role].image = e.target.result;
+                    renderAll();
+                    saveSessionTemp();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleRuleImageUpload(event, idx) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appData.proposals.rules[idx].image = e.target.result;
+                    renderAll();
+                    saveSessionTemp();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleCleanImageUpload(event, idx) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appData.proposals.divisionCleaning[idx].image = e.target.result;
+                    renderAll();
+                    saveSessionTemp();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // F. 渲染分工表文字輸入框與角色標題 (名字由學生手寫或直接輸入)
+        function renderA4DivisionInputs() {
+            const roles = ['prep', 'cook', 'assembly', 'clean'];
+            roles.forEach(role => {
+                const titleEl = document.getElementById(`role-${role}-title`);
+                const subtitleEl = document.getElementById(`role-${role}-subtitle`);
+                const imgContainer = document.getElementById(`role-${role}-image-container`);
+                
+                if (appData.proposals.division[role]) {
+                    if (titleEl) titleEl.innerText = appData.proposals.division[role].title || '';
+                    if (subtitleEl) subtitleEl.innerText = appData.proposals.division[role].subtitle || '';
+                    if (imgContainer) {
+                        if (appData.proposals.division[role].image) {
+                            imgContainer.innerHTML = `<img src="${appData.proposals.division[role].image}" style="width:80px; height:80px; object-fit:cover; border-radius:8px; margin-bottom:5px;">`;
+                        } else {
+                            imgContainer.innerHTML = '';
+                        }
+                    }
+                }
+
+                const inputName = document.getElementById(`input-role-${role}-name`);
+                const inputText = document.getElementById(`input-role-${role}-text`);
+                
+                inputName.value = appData.proposals.division[role].name || '';
+                inputText.value = appData.proposals.division[role].text || '';
+                
+                inputName.oninput = (e) => {
+                    appData.proposals.division[role].name = e.target.value;
+                    saveSessionTemp();
+                };
+                inputText.oninput = (e) => {
+                    appData.proposals.division[role].text = e.target.value;
+                    saveSessionTemp();
+                };
+            });
+        }
+
+        // --- 4. 版面縮放與強制分頁邏輯 ---
+        function changePrintScale(scaleClass, writeState = true) {
+            const viewport = document.getElementById('a4-viewport');
+            viewport.classList.remove('print-compact', 'print-normal', 'print-spacious');
+            viewport.classList.add(scaleClass);
+            if (writeState) {
+                appData.printScale = scaleClass;
+                saveSessionTemp();
+            }
+        }
+
+        function togglePageBreak(section, isChecked, writeState = true) {
+            let targetEl;
+            if (section === 'self') {
+                targetEl = document.getElementById('a4-section-self');
+            } else if (section === 'prop2') {
+                targetEl = document.getElementById('print-area-2');
+            } else if (section === 'roles') {
+                targetEl = document.getElementById('a4-roles-badge');
+            } else if (section === 'prop3') {
+                targetEl = document.getElementById('print-area-3');
+            } else if (section === 'prop4') {
+                targetEl = document.getElementById('print-area-4');
+            } else if (section === 'prop5') {
+                targetEl = document.getElementById('print-area-5');
+            }
+            
+            if (targetEl) {
+                if (isChecked) {
+                    targetEl.classList.add('forced-page-break');
+                } else {
+                    targetEl.classList.remove('forced-page-break');
+                }
+            }
+            
+            if (writeState) {
+                appData.pageBreaks[section] = isChecked;
+                saveSessionTemp();
+            }
+        }
+
+        // --- 5. A4 畫面文字直接修改模式 ---
+        function toggleTextEditMode() {
+            textEditMode = !textEditMode;
+            const btn = document.getElementById('btn-edit-mode');
+            const container = document.getElementById('a4-viewport');
+            
+            if (textEditMode) {
+                btn.innerHTML = '<i class="fa-solid fa-lock"></i> 鎖定與儲存文字';
+                btn.classList.remove('btn-premium-outline');
+                btn.classList.add('btn-premium-primary');
+                container.classList.add('edit-mode-active');
+                setEditable(true);
+                alert("🛠️ 文字修改模式已啟用！\n您可以直接點擊右側 A4 紙張上的標題、副標、說明文、表格標題、以及選項文字進行修改。修改後的樣式會直接保留在列印與 Word 匯出中！");
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> 啟用版面文字修改';
+                btn.classList.remove('btn-premium-primary');
+                btn.classList.add('btn-premium-outline');
+                container.classList.remove('edit-mode-active');
+                setEditable(false);
+                saveEditedTexts();
+                renderAll();
+            }
+        }
+
+        function setEditable(value) {
+            const selectors = [
+                '#a4-title-display',
+                '.proposal-header',
+                '.section-badge',
+                '.section-desc',
+                '.visual-text',
+                '.division-table th div',
+                '.tip-box',
+                '.option-text-span',
+                '.food-title',
+                '.rule-title-span',
+                '.rule-subtitle-span',
+                '[id^="a4-rule-header-"]',
+                '.game-title',
+                '.cleaning-task-title',
+                '.cleaning-task-subtitle'
+            ];
+            selectors.forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.querySelector('input')) return; 
+                    el.contentEditable = value;
+                });
+            });
+        }
+
+        function saveEditedTexts() {
+            const titleText = document.getElementById('a4-title-display').innerText.replace(/\s/g, '');
+            if (titleText) {
+                appData.meetingTitle = titleText;
+                document.getElementById('toolbar-meeting-title').innerText = titleText;
+                document.getElementById('edit-title').value = titleText;
+            }
+            
+            // 儲存提案一之變更
+            const prop1HeaderInput = document.getElementById('a4-prop1-header-input');
+            if (prop1HeaderInput) {
+                appData.prop1Title = prop1HeaderInput.value.trim();
+            } else {
+                const prop1Header = document.getElementById('a4-prop1-header');
+                if (prop1Header) appData.prop1Title = prop1Header.innerText.trim();
+            }
+            const prop1Badge = document.getElementById('a4-prop1-badge');
+            if (prop1Badge) appData.prop1BadgeTitle = prop1Badge.innerText.trim();
+            const prop1Desc = document.getElementById('a4-prop1-desc');
+            if (prop1Desc) appData.prop1Desc = prop1Desc.innerText.trim();
+            const prop1Self = document.getElementById('a4-section-self');
+            if (prop1Self) appData.prop1SelfTitle = prop1Self.innerText.trim();
+            const prop1SelfDesc = document.getElementById('a4-desc-self');
+            if (prop1SelfDesc) appData.prop1SelfDesc = prop1SelfDesc.innerText.trim();
+
+            // 儲存提案二與分工表之變更
+            const prop2HeaderInput = document.getElementById('a4-prop2-header-input');
+            if (prop2HeaderInput) {
+                appData.prop2Title = prop2HeaderInput.value.trim();
+            } else {
+                const prop2Header = document.getElementById('a4-prop2-header');
+                if (prop2Header) appData.prop2Title = prop2Header.innerText.trim();
+            }
+            const prop2Badge = document.getElementById('a4-prop2-badge');
+            if (prop2Badge) appData.prop2BadgeTitle = prop2Badge.innerText.trim();
+            const prop2Desc = document.getElementById('a4-prop2-desc');
+            if (prop2Desc) appData.prop2Desc = prop2Desc.innerText.trim();
+            
+            const rolesBadgeInput = document.getElementById('a4-roles-badge-input');
+            if (rolesBadgeInput) {
+                appData.rolesTitle = rolesBadgeInput.value.trim();
+            } else {
+                const rolesBadge = document.getElementById('a4-roles-badge');
+                if (rolesBadge) appData.rolesTitle = rolesBadge.innerText.trim();
+            }
+            const rolesDesc = document.getElementById('a4-roles-desc');
+            if (rolesDesc) appData.rolesDesc = rolesDesc.innerText.trim();
+
+            // 儲存分工表角色名稱與職責描述
+            document.querySelectorAll('.division-role-title').forEach(el => {
+                const role = el.getAttribute('data-role');
+                if (role && appData.proposals.division[role]) {
+                    appData.proposals.division[role].title = el.innerText.trim();
+                }
+            });
+            document.querySelectorAll('.division-role-subtitle').forEach(el => {
+                const role = el.getAttribute('data-role');
+                if (role && appData.proposals.division[role]) {
+                    appData.proposals.division[role].subtitle = el.innerText.trim();
+                }
+            });
+
+            // 儲存點心名稱
+            document.querySelectorAll('#a4-food-container .food-card').forEach((card, idx) => {
+                const titleInput = card.querySelector('.food-title-input');
+                if (titleInput && appData.proposals.foodOptions[idx]) {
+                    appData.proposals.foodOptions[idx].text = titleInput.value;
+                }
+            });
+
+            // 儲存生活公約規則變更
+            document.querySelectorAll('#a4-rules-grid .rule-card').forEach((card, idx) => {
+                const titleEl = card.querySelector('.rule-title-span');
+                const subtitleEl = card.querySelector('.rule-subtitle-span');
+                if (titleEl && appData.proposals.rules[idx]) {
+                    appData.proposals.rules[idx].title = titleEl.innerText.trim();
+                }
+                if (subtitleEl && appData.proposals.rules[idx]) {
+                    appData.proposals.rules[idx].subtitle = subtitleEl.innerText.trim();
+                }
+            });
+
+            // 儲存桌遊名稱
+            document.querySelectorAll('#a4-boardgame-container .game-card').forEach((card, idx) => {
+                const titleInput = card.querySelector('.game-title-input');
+                if (titleInput && appData.proposals.boardgameOptions[idx]) {
+                    appData.proposals.boardgameOptions[idx].text = titleInput.value;
+                }
+            });
+
+            // 儲存打掃工作變更
+            document.querySelectorAll('#a4-table-cleaning th').forEach((th, idx) => {
+                const titleEl = th.querySelector('.cleaning-task-title');
+                const subtitleEl = th.querySelector('.cleaning-task-subtitle');
+                if (titleEl && appData.proposals.divisionCleaning[idx]) {
+                    appData.proposals.divisionCleaning[idx].title = titleEl.innerText.trim();
+                }
+                if (subtitleEl && appData.proposals.divisionCleaning[idx]) {
+                    appData.proposals.divisionCleaning[idx].subtitle = subtitleEl.innerText.trim();
+                }
+            });
+
+            saveSessionTemp();
+        }
+
+        // --- 6. 草稿存檔系統 (LocalStorage) ---
+        function generateId() {
+            return 'draft_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now();
+        }
+
+        function saveSessionTemp() {
+            const sessionData = {
+                id: currentDraftId,
+                data: appData
+            };
+            localStorage.setItem('class_meeting_last_session', JSON.stringify(sessionData));
+        }
+
+        function saveCurrentDraft() {
+            let drafts = {};
+            const saved = localStorage.getItem('class_meeting_drafts');
+            if (saved) {
+                try { drafts = JSON.parse(saved); } catch(e){}
+            }
+
+            if (!currentDraftId) {
+                currentDraftId = generateId();
+            }
+
+            const timestamp = new Date().toLocaleString('zh-TW', { hour12: false });
+            drafts[currentDraftId] = {
+                title: appData.meetingTitle || "未命名會議紀錄",
+                timestamp: timestamp,
+                data: appData
+            };
+
+            localStorage.setItem('class_meeting_drafts', JSON.stringify(drafts));
+            saveSessionTemp();
+            loadDraftList();
+            alert(`💾 草稿「${appData.meetingTitle}」儲存成功！`);
+        }
+
+        function loadDraftList() {
+            const container = document.getElementById('drafts-list-container');
+            container.innerHTML = '';
+            
+            let drafts = {};
+            const saved = localStorage.getItem('class_meeting_drafts');
+            if (saved) {
+                try { drafts = JSON.parse(saved); } catch(e){}
+            }
+
+            const keys = Object.keys(drafts).sort((a,b) => b.localeCompare(a));
+
+            if (keys.length === 0) {
+                container.innerHTML = '<p style="color:var(--sidebar-text-muted); font-size:14px; text-align:center; padding:15px;">尚無存檔紀錄</p>';
+                return;
+            }
+
+            keys.forEach(key => {
+                const item = drafts[key];
+                const card = document.createElement('div');
+                card.className = `draft-card ${currentDraftId === key ? 'active' : ''}`;
+                card.innerHTML = `
+                    <div class="draft-title">${item.title}</div>
+                    <div class="draft-meta">
+                        <span><i class="fa-solid fa-clock"></i> ${item.timestamp.split(' ')[0]}</span>
+                        <span>${item.data.info.recorder || '無紀錄者'}</span>
+                    </div>
+                    <div class="draft-actions">
+                        <button class="btn-action-small" onclick="loadDraft('${key}', event)"><i class="fa-solid fa-folder-open"></i> 載入</button>
+                        <button class="btn-action-small" onclick="copyDraft('${key}', event)"><i class="fa-solid fa-copy"></i> 複製</button>
+                        <button class="btn-action-small btn-action-delete" onclick="deleteDraft('${key}', event)"><i class="fa-solid fa-trash-can"></i> 刪除</button>
+                    </div>
+                `;
+                card.onclick = () => loadDraft(key);
+                container.appendChild(card);
+            });
+        }
+
+        function loadDraft(key, event) {
+            if (event) event.stopPropagation();
+            let drafts = {};
+            const saved = localStorage.getItem('class_meeting_drafts');
+            if (saved) {
+                try { 
+                    drafts = JSON.parse(saved);
+                    if (drafts[key]) {
+                        appData = JSON.parse(JSON.stringify(drafts[key].data));
+                        currentDraftId = key;
+                        renderAll();
+                        loadDraftList();
+                    }
+                } catch(e){}
+            }
+        }
+
+        function copyDraft(key, event) {
+            if (event) event.stopPropagation();
+            let drafts = {};
+            const saved = localStorage.getItem('class_meeting_drafts');
+            if (saved) {
+                try {
+                    drafts = JSON.parse(saved);
+                    if (drafts[key]) {
+                        const copyData = JSON.parse(JSON.stringify(drafts[key].data));
+                        copyData.meetingTitle = copyData.meetingTitle + " - 複製";
+                        
+                        const newId = generateId();
+                        const timestamp = new Date().toLocaleString('zh-TW', { hour12: false });
+                        
+                        drafts[newId] = {
+                            title: copyData.meetingTitle,
+                            timestamp: timestamp,
+                            data: copyData
+                        };
+                        localStorage.setItem('class_meeting_drafts', JSON.stringify(drafts));
+                        loadDraftList();
+                    }
+                } catch(e){}
+            }
+        }
+
+        function deleteDraft(key, event) {
+            if (event) event.stopPropagation();
+            if (!confirm("確定要刪除這份會議紀錄草稿嗎？此操作無法還原。")) return;
+            
+            let drafts = {};
+            const saved = localStorage.getItem('class_meeting_drafts');
+            if (saved) {
+                try {
+                    drafts = JSON.parse(saved);
+                    delete drafts[key];
+                    localStorage.setItem('class_meeting_drafts', JSON.stringify(drafts));
+                    if (currentDraftId === key) {
+                        currentDraftId = null;
+                    }
+                    loadDraftList();
+                    renderAll();
+                } catch(e){}
+            }
+        }
+
+        function loadDefaultTemplate() {
+            if (confirm("這將會覆蓋您目前未存檔的輸入內容，確定要載入演示範本嗎？")) {
+                appData = JSON.parse(JSON.stringify(demoTemplateData));
+                currentDraftId = null;
+                renderAll();
+                loadDraftList();
+            }
+        }
+
+        function loadBlankTemplate() {
+            if (confirm("這將會覆蓋您目前未存檔的輸入內容，確定要回復為初始空白版嗎？")) {
+                appData = JSON.parse(JSON.stringify(blankTemplateData));
+                currentDraftId = null;
+                renderAll();
+                loadDraftList();
+            }
+        }
+
+        function resetAllSelections() {
+            if (!confirm("確定要重設目前所有的勾選與投票狀態嗎？")) return;
+            
+            appData.proposals.dateOptions.forEach(o => o.checked = false);
+            appData.proposals.locationOptions.forEach(o => o.checked = false);
+            appData.proposals.foodOptions.forEach(o => o.checked = false);
+            
+            appData.proposals.personalDecisions.forEach(d => {
+                d.name = "";
+                d.order = "";
+                d.cost = "";
+            });
+
+            appData.proposals.division.prep.name = "";
+            appData.proposals.division.cook.name = "";
+            appData.proposals.division.assembly.name = "";
+            appData.proposals.division.clean.name = "";            appData.proposals.division.prep.name = "";
+            appData.proposals.division.cook.name = "";
+            appData.proposals.division.assembly.name = "";
+            appData.proposals.division.clean.name = "";
+
+            appData.proposals.commitments.forEach(c => {
+                c.r1 = false;
+                c.r2 = false;
+                c.r3 = false;
+                c.r4 = false;
+                c.signature = "";
+            });
+            appData.proposals.boardgameOptions.forEach(o => o.checked = false);
+            appData.proposals.divisionCleaning.forEach(c => {
+                c.name = "";
+                c.text = "";
+            });
+            
+            renderAll();
+        }
+
+        // --- 7. 匯出備份 JSON 檔案 ---
+        function exportDataJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({
+                version: "1.2",
+                exportedAt: new Date().toLocaleString(),
+                drafts: JSON.parse(localStorage.getItem('class_meeting_drafts') || '{}')
+            }));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `班會紀錄備份_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function triggerImport() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && imported.drafts) {
+                        let localDrafts = JSON.parse(localStorage.getItem('class_meeting_drafts') || '{}');
+                        
+                        Object.assign(localDrafts, imported.drafts);
+                        localStorage.setItem('class_meeting_drafts', JSON.stringify(localDrafts));
+                        
+                        loadDraftList();
+                        alert("🎉 會議紀錄備份檔案匯入成功！您可以在列表中點擊載入。");
+                    } else {
+                        alert("檔案格式不正確，找不到相容的草稿紀錄。");
+                    }
+                } catch (err) {
+                    alert("解析 JSON 檔案時發生錯誤。請確認檔案格式是否正確。");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 8. 進階高相容型 Word 匯出 (.doc HTML相容版) ---
+        function exportToWordHtml() {
+            const page1Clone = document.getElementById('print-area-1').cloneNode(true);
+            const page2Clone = document.getElementById('print-area-2').cloneNode(true);
+            const page3Clone = document.getElementById('print-area-3').cloneNode(true);
+            const page4Clone = document.getElementById('print-area-4').cloneNode(true);
+            const page5Clone = document.getElementById('print-area-5').cloneNode(true);
+
+            function sanitizeFormsForWord(container) {
+                // 0. 移除所有不列印的控制元素 (如行內編輯、刪除與新增按鈕)
+                const noPrints = container.querySelectorAll('.no-print');
+                noPrints.forEach(el => el.parentNode.removeChild(el));
+
+                // 1. 替換文字輸入框
+                const inputs = container.querySelectorAll('input[type="text"]');
+                inputs.forEach(input => {
+                    const val = input.value || input.placeholder || '';
+                    const span = document.createElement('span');
+                    span.style.fontWeight = 'bold';
+                    if (input.classList.contains('option-input-inline') || input.classList.contains('food-title-input')) {
+                        span.style.color = '#0f172a'; // 選項與點心名稱為深色
+                    } else if (input.classList.contains('header-input-inline') || input.classList.contains('badge-input-inline')) {
+                        span.style.color = '#ffffff'; // 標題與徽章內置輸入改為白色以利於在深色背景顯示
+                    } else {
+                        span.style.color = '#ea580c'; // 學生卡片輸入等為橘色
+                    }
+                    span.innerText = val;
+                    input.parentNode.replaceChild(span, input);
+                });
+
+                // 2. 替換下拉選單
+                const selects = container.querySelectorAll('select');
+                selects.forEach(select => {
+                    const val = select.options[select.selectedIndex]?.text || '';
+                    const span = document.createElement('span');
+                    span.style.fontWeight = 'bold';
+                    span.style.fontSize = '18px';
+                    span.innerText = val;
+                    select.parentNode.replaceChild(span, select);
+                });
+
+                // 3. 處理 checkbox 圖示
+                const optionItems = container.querySelectorAll('.option-item');
+                optionItems.forEach(item => {
+                    const checkbox = item.querySelector('.checkbox-custom');
+                    if (checkbox) {
+                        const icon = document.createElement('span');
+                        icon.style.marginRight = '8px';
+                        icon.style.fontWeight = 'bold';
+                        icon.style.fontSize = '18px';
+                        
+                        const isChecked = item.classList.contains('checked') || item.classList.contains('checked-self') || item.parentNode.parentNode.classList.contains('selected');
+                        
+                        if (isChecked) {
+                            icon.innerText = '☑';
+                            icon.style.color = '#4f46e5';
+                        } else {
+                            icon.innerText = '☐';
+                            icon.style.color = '#64748b';
+                        }
+                        checkbox.parentNode.replaceChild(icon, checkbox);
+                    }
+                });
+            }
+
+            sanitizeFormsForWord(page1Clone);
+            sanitizeFormsForWord(page2Clone);
+            sanitizeFormsForWord(page3Clone);
+            sanitizeFormsForWord(page4Clone);
+            sanitizeFormsForWord(page5Clone);
+
+            const styles = `
+                <style>
+                    body { font-family: 'MS Gothic', 'Noto Sans TC', Arial, sans-serif; padding: 20px; color: #0f172a; line-height: 1.5; }
+                    h1 { text-align: center; font-size: 28px; font-weight: bold; margin-bottom: 20px; color: #0f172a; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+                    th, td { border: 2px solid #cbd5e1; padding: 12px; vertical-align: middle; }
+                    .info-label { background-color: #f1f5f9; font-weight: bold; width: 15%; text-align: center; }
+                    .proposal-header { background-color: #0f172a; color: white; padding: 12px; font-weight: bold; margin-top: 20px; font-size: 18px; border-radius: 4px; }
+                    .section-badge { background-color: #4f46e5; color: white; padding: 6px 12px; font-weight: bold; margin-bottom: 10px; display: inline-block; font-size: 15px; border-radius: 4px; }
+                    .badge-self { background-color: #ea580c; }
+                    .section-desc { font-size: 14px; color: #475569; margin-bottom: 10px; font-weight: bold; }
+                    .record-table { border: 3px solid #cbd5e1; }
+                    .col-visual { width: 30%; background-color: #f8fafc; font-weight: bold; }
+                    .col-option { width: 70%; }
+                    .visual-card { display: flex; align-items: center; }
+                    .visual-icon { font-size: 24px; margin-right: 10px; }
+                    .visual-text { font-size: 16px; font-weight: bold; color: #0f172a; }
+                    .option-list { margin-bottom: 8px; }
+                    .option-item { margin-bottom: 6px; font-size: 16px; display: flex; align-items: center; }
+                    
+                    /* 個人自決卡片 Word 樣式 */
+                    .personal-grid { display: block; width: 100%; margin-top: 15px; }
+                    .rule-card { display: inline-block; border: 3px solid var(--primary-purple, #8b5cf6); padding: 12px; border-radius: 8px; background-color: #f5f3ff; width: 45%; margin: 2%; vertical-align: top; box-sizing: border-box; }
+                    .rule-card-title { font-weight: bold; color: var(--primary-purple, #8b5cf6); font-size: 16px; border-bottom: 2px dashed #8b5cf6; padding-bottom: 4px; margin-bottom: 8px; }
+                    .rule-subtitle { font-size: 13px; color: #475569; }
+                    .game-card { display: table-cell; border: 3px solid #cbd5e1; padding: 15px; text-align: center; width: 33%; background-color: #ffffff; vertical-align: middle; }
+                    .game-card.selected { background-color: #fef3c7; border-color: #d97706; }
+                    .game-emoji { font-size: 32px; margin-bottom: 5px; }
+                    .game-title { font-weight: bold; font-size: 18px; color: #0f172a; }
+                    .personal-card { display: inline-block; border: 3px solid #ea580c; padding: 12px; border-radius: 8px; background-color: #fffaf7; width: 45%; margin: 2%; vertical-align: top; box-sizing: border-box; }
+                    .personal-card-title { font-weight: bold; color: #ea580c; font-size: 16px; border-bottom: 2px dashed #ea580c; padding-bottom: 4px; margin-bottom: 8px; }
+                    .personal-field { margin-bottom: 6px; font-weight: bold; font-size: 14px; }
+
+                    .food-vote-container { display: table; width: 100%; margin-bottom: 20px; }
+                    .food-card { display: table-cell; border: 3px solid #cbd5e1; padding: 15px; text-align: center; width: 50%; background-color: #ffffff; vertical-align: middle; }
+                    .food-card.selected { background-color: #ccfbf1; border-color: #0d9488; }
+                    .food-emoji { font-size: 32px; margin-bottom: 5px; }
+                    .food-title { font-weight: bold; font-size: 18px; color: #0f172a; }
+                    .division-table th { background-color: #f1f5f9; font-size: 16px; width: 30%; text-align: left; }
+                    .division-role-subtitle { font-size: 11px; color: #64748b; font-weight: normal; margin-top: 2px; }
+                    .tip-box { background-color: #fffbeb; border-left: 5px solid #f59e0b; padding: 12px; font-size: 13px; line-height: 1.4; margin-top: 15px; color: #b45309; }
+                </style>
+            `;
+
+            const wordHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset="utf-8">
+                    <title>${appData.meetingTitle}</title>
+                    ${styles}
+                </head>
+                <body>
+                    ${page1Clone.innerHTML}
+                    <br style="page-break-before:always; clear:both; mso-break-type:section-break;">
+                    ${page2Clone.innerHTML}
+                    <br style="page-break-before:always; clear:both; mso-break-type:section-break;">
+                    ${page3Clone.innerHTML}
+                    <br style="page-break-before:always; clear:both; mso-break-type:section-break;">
+                    ${page4Clone.innerHTML}
+                    <br style="page-break-before:always; clear:both; mso-break-type:section-break;">
+                    ${page5Clone.innerHTML}
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff' + wordHtml], {
+                type: 'application/msword;charset=utf-8'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${appData.meetingTitle || '班會紀錄'}(易讀版).doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- 9. 側邊欄控制與導覽 ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
