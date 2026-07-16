@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情緒行為分析與 AI 洞察</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- 引入 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入 marked.js 處理 Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .ai-report {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #f0f7f4 0%, #def2f1 100%);
+            border-left: 5px solid var(--primary-color);
+        }
+        .ai-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        .ai-content {
+            margin-top: 15px;
+            line-height: 1.8;
+            color: #2c3e50;
+        }
+        .ai-content h2, .ai-content h3 {
+            color: var(--primary-color);
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        .ai-content ul {
+            padding-left: 20px;
+        }
+        .api-config {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .api-config input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            flex: 1;
+            min-width: 250px;
+        }
+        .btn-small {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .loading {
+            display: none;
+            color: #2b7a78;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .loading::after {
+            content: " . . .";
+            animation: dots 1.5s steps(5, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0); }
+            40% { color: #2b7a78; text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0); }
+            60% { text-shadow: .25em 0 0 #2b7a78, .5em 0 0 rgba(0,0,0,0); }
+            80%, 100% { text-shadow: .25em 0 0 #2b7a78, .5em 0 0 #2b7a78; }
+        }
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .ai-report, .ai-report * {
+                visibility: visible;
+            }
+            .ai-report {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+                background: white;
+            }
+            /* Hide buttons during print */
+            .btn-small, .nav-links, .api-config, .action-buttons {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>情緒行為分析與 AI 洞察</h1>
+            <p class="subtitle">自動整合綜合紀錄與分析</p>
+        </header>
+
+        <div class="nav-links" style="margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap;">
+            <a href="index.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">填寫綜合紀錄表</a>
+            <a href="records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">資料庫紀錄</a>
+            <a href="dashboard.html" class="active" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid var(--primary-color);">AI 分析儀表板</a>
+            <a href="assessment.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">接案評估表</a>
+            <a href="assessment-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">評估表紀錄庫</a>
+        </div>
+
+        <div class="api-config">
+            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap; width: 100%;">
+                <label for="studentSelect" style="font-weight: bold; color: var(--primary-color);">🧑‍🎓 分析對象:</label>
+                <select id="studentSelect" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-width: 200px;">
+                    <option value="all">所有學生 (綜合分析)</option>
+                    <!-- 動態載入學生名單 -->
+                </select>
+                
+                <span style="border-left: 1px solid #ddd; height: 24px; margin: 0 10px;"></span>
+
+                <label for="apiKey">🔑 Gemini API Key:</label>
+                <input type="text" id="apiKey" placeholder="請貼上您的 Google Gemini API Key">
+                <button class="btn-small" id="saveKeyBtn">儲存金鑰</button>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size: 0.9em; color: #666; text-decoration: underline;">免費申請</a>
+            </div>
+        </div>
+
+        <div id="reminderSection" style="margin-bottom: 20px; display: none;">
+            <!-- 提醒內容由 JS 動態生成 -->
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- AI 分析報告區塊 -->
+            <div class="chart-container ai-report">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin:0;"><span class="ai-icon">✨</span>AI 綜合行為洞察報告</h2>
+                    <div class="action-buttons">
+                        <button class="btn-small" id="printReportBtn" style="background-color: #5cb85c; display: none;">🖨️ 列印報告</button>
+                        <button class="btn-small" id="exportWordBtn" style="background-color: #0275d8; display: none;">📄 匯出 Word</button>
+                        <button class="btn-small" id="generateAiBtn" style="background-color: #f7a440;">重新產生分析</button>
+                    </div>
+                </div>
+                
+                <div class="loading" id="aiLoading">Gemini AI 正在深入分析資料中，請稍候</div>
+                
+                <div class="ai-content" id="aiReportContent">
+                    <p style="color: #666; text-align: center; margin-top: 30px;">
+                        請輸入 API Key 並點擊「重新產生分析」，AI 將自動統整資料庫中的紀錄，為您分析**好發時段**、**潛在衝突情境**，以及**建議支持策略**。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 圖表 1：發生次數趨勢 -->
+            <div class="chart-container">
+                <h2>行為異常好發時段 (綜合紀錄)</h2>
+                <canvas id="timeChart"></canvas>
+            </div>
+
+            <!-- 圖表 2：常見原因分析 -->
+            <div class="chart-container">
+                <h2>整體情緒佔比</h2>
+                <canvas id="emotionChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="ai-analyzer.js"></script>
+</body>
+</html>

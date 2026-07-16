@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>試讀接案評估表</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>試讀接案評估表</h1>
+            <p class="subtitle">瑞翔社區日間作業所 (評估期最長一個月)</p>
+        </header>
+
+        <div class="nav-links" style="margin-bottom: 20px; display: flex; gap: 15px;">
+            <a href="index.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">填寫紀錄表</a>
+            <a href="records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">資料庫紀錄</a>
+            <a href="dashboard.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">AI 分析儀表板</a>
+            <a href="assessment.html" class="active" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid var(--primary-color);">接案評估表</a>
+            <a href="assessment-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">評估表紀錄庫</a>
+        
+            <a href="behavior-observation.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">行為觀察 (ABC)</a>
+            <a href="behavior-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">行為紀錄庫</a>
+        </div>
+
+        <form id="assessmentForm">
+            <!-- 一、基本資料 -->
+            <section class="card">
+                <h2>一、基本資料</h2>
+                <div class="form-group">
+                    <label>服務對象姓名</label>
+                    <input type="text" id="serviceTarget" required>
+                </div>
+                <div class="form-group">
+                    <label>障礙類別</label>
+                    <input type="text" id="disabilityCategory">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>試讀開始日期</label>
+                        <input type="date" id="trialStartDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>評估日期</label>
+                        <input type="date" id="assessmentDate" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>第幾次評估</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="assessmentNum" value="第一次(第1-2週)"><span>第一次 (第1-2週)</span></label>
+                        <label><input type="radio" name="assessmentNum" value="第二次(第3-4週)"><span>第二次 (第3-4週)</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>用藥情形</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="medication" value="有服藥"><span>有服藥</span></label>
+                        <label><input type="radio" name="medication" value="未服藥"><span>未服藥</span></label>
+                        <label><input type="radio" name="medication" value="不確定"><span>不確定</span></label>
+                    </div>
+                    <input type="text" id="medName" class="hidden-input" placeholder="請註明藥名">
+                </div>
+            </section>
+
+            <!-- 二、基本生活自理 -->
+            <section class="card">
+                <h2>二、基本生活自理</h2>
+                
+                <div class="performance-table">
+                    <div class="perf-row header" style="grid-template-columns: 120px 1fr 1fr;">
+                        <div>項目</div>
+                        <div>結果</div>
+                        <div>說明/備註</div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 120px 1fr 1fr;">
+                        <div class="label">🚽 上廁所</div>
+                        <div>
+                            <select id="selfCareToilet">
+                                <option value="">請選擇</option>
+                                <option value="獨立">✓ 獨立</option>
+                                <option value="需提醒">△ 需提醒</option>
+                                <option value="需協助">✗ 需協助</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="selfCareToiletNote"></div>
+                    </div>
+
+                    <div class="perf-row" style="grid-template-columns: 120px 1fr 1fr;">
+                        <div class="label">🦷 刷牙洗手</div>
+                        <div>
+                            <select id="selfCareTeeth">
+                                <option value="">請選擇</option>
+                                <option value="獨立">✓ 獨立</option>
+                                <option value="需提醒">△ 需提醒</option>
+                                <option value="需協助">✗ 需協助</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="selfCareTeethNote"></div>
+                    </div>
+
+                    <div class="perf-row" style="grid-template-columns: 120px 1fr 1fr;">
+                        <div class="label">🍱 吃飯</div>
+                        <div>
+                            <select id="selfCareEat">
+                                <option value="">請選擇</option>
+                                <option value="獨立">✓ 獨立</option>
+                                <option value="需提醒">△ 需提醒</option>
+                                <option value="需協助">✗ 需協助</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="selfCareEatNote"></div>
+                    </div>
+
+                    <div class="perf-row" style="grid-template-columns: 120px 1fr 1fr;">
+                        <div class="label">👕 衣物整理</div>
+                        <div>
+                            <select id="selfCareClothes">
+                                <option value="">請選擇</option>
+                                <option value="獨立">✓ 獨立</option>
+                                <option value="需提醒">△ 需提醒</option>
+                                <option value="需協助">✗ 需協助</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="selfCareClothesNote"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>✅ 基本自理小結</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="selfCareSummary" value="全部獨立完成"><span>全部獨立完成</span></label>
+                        <label><input type="radio" name="selfCareSummary" value="大部分可以"><span>大部分可以</span></label>
+                        <label><input type="radio" name="selfCareSummary" value="需要大量協助"><span>需要大量協助</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 三、情緒行為評估 -->
+            <section class="card">
+                <h2>三、情緒行為評估</h2>
+                <p class="hint">這是接案最重要的評估項目，請根據兩週內整體觀察填寫</p>
+                
+                <div class="performance-table">
+                    <div class="perf-row header" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div>觀察項目</div>
+                        <div>頻率</div>
+                        <div>對其他人的影響</div>
+                        <div>備註</div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div class="label">情緒起伏大</div>
+                        <div>
+                            <select id="bhvMoodFreq">
+                                <option value="">請選擇</option>
+                                <option value="每天">每天</option>
+                                <option value="偶爾">偶爾</option>
+                                <option value="很少">很少</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvMoodImpact">
+                                <option value="">請選擇</option>
+                                <option value="有干擾">有干擾</option>
+                                <option value="沒有">沒有</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvMoodNote"></div>
+                    </div>
+
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div class="label">無法坐定</div>
+                        <div>
+                            <select id="bhvSitFreq">
+                                <option value="">請選擇</option>
+                                <option value="每天">每天</option>
+                                <option value="偶爾">偶爾</option>
+                                <option value="很少">很少</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvSitImpact">
+                                <option value="">請選擇</option>
+                                <option value="有干擾">有干擾</option>
+                                <option value="沒有">沒有</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvSitNote"></div>
+                    </div>
+
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div class="label">躁動/一直說話</div>
+                        <div>
+                            <select id="bhvTalkFreq">
+                                <option value="">請選擇</option>
+                                <option value="每天">每天</option>
+                                <option value="偶爾">偶爾</option>
+                                <option value="很少">很少</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvTalkImpact">
+                                <option value="">請選擇</option>
+                                <option value="有干擾">有干擾</option>
+                                <option value="沒有">沒有</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvTalkNote"></div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div class="label">對支持者說不好聽的話</div>
+                        <div>
+                            <select id="bhvSwearFreq">
+                                <option value="">請選擇</option>
+                                <option value="每天">每天</option>
+                                <option value="偶爾">偶爾</option>
+                                <option value="很少">很少</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvSwearImpact">
+                                <option value="">請選擇</option>
+                                <option value="嚴重">嚴重</option>
+                                <option value="輕微">輕微</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvSwearNote"></div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr;">
+                        <div class="label">干擾同學</div>
+                        <div>
+                            <select id="bhvDisturbFreq">
+                                <option value="">請選擇</option>
+                                <option value="每天">每天</option>
+                                <option value="偶爾">偶爾</option>
+                                <option value="很少">很少</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvDisturbImpact">
+                                <option value="">請選擇</option>
+                                <option value="嚴重">嚴重</option>
+                                <option value="輕微">輕微</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvDisturbNote"></div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr; background: #fff0f0;">
+                        <div class="label" style="color:#d9534f">⚠️ 打人/攻擊行為</div>
+                        <div>
+                            <select id="bhvAttackFreq">
+                                <option value="">請選擇</option>
+                                <option value="有">有</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvAttackImpact">
+                                <option value="">請選擇</option>
+                                <option value="嚴重">嚴重</option>
+                                <option value="輕微">輕微</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvAttackNote"></div>
+                    </div>
+                    
+                    <div class="perf-row" style="grid-template-columns: 150px 1fr 1fr 1fr; background: #fff0f0;">
+                        <div class="label" style="color:#d9534f">⚠️ 自傷行為</div>
+                        <div>
+                            <select id="bhvSelfHarmFreq">
+                                <option value="">請選擇</option>
+                                <option value="有">有</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="bhvSelfHarmImpact">
+                                <option value="">請選擇</option>
+                                <option value="嚴重">嚴重</option>
+                                <option value="輕微">輕微</option>
+                                <option value="無">無</option>
+                            </select>
+                        </div>
+                        <div><input type="text" id="bhvSelfHarmNote"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>這兩週與第一天相比趨勢</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="trend" value="明顯進步"><span>明顯進步</span></label>
+                        <label><input type="radio" name="trend" value="差不多"><span>差不多</span></label>
+                        <label><input type="radio" name="trend" value="沒有改善"><span>沒有改善</span></label>
+                        <label><input type="radio" name="trend" value="變更差"><span>變更差</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px; border: 2px dashed #d9534f; padding: 15px; border-radius: 8px;">
+                    <label style="color:#d9534f; font-size: 1.1rem;">🚨 紅線指標（有任何一項打勾，建議不接案）</label>
+                    <div class="checkbox-group" style="flex-direction: column;">
+                        <label><input type="checkbox" name="redLine" value="攻擊行為2次以上"><span style="background: transparent; color: #333; border: 1px solid #d9534f;">兩週內發生打人/攻擊行為 2次以上</span></label>
+                        <label><input type="checkbox" name="redLine" value="每天嚴重干擾無法改善"><span style="background: transparent; color: #333; border: 1px solid #d9534f;">每天嚴重干擾其他學員，無法改善</span></label>
+                        <label><input type="checkbox" name="redLine" value="無法安全照顧"><span style="background: transparent; color: #333; border: 1px solid #d9534f;">支持者無法在現有人力下安全照顧</span></label>
+                        <label><input type="checkbox" name="redLine" value="自傷持續發生"><span style="background: transparent; color: #333; border: 1px solid #d9534f;">有自傷行為且持續發生</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 四、家長合作度評估 -->
+            <section class="card">
+                <h2>四、家長合作度評估</h2>
+                
+                <div class="form-group">
+                    <label>家長有無接電話、回訊息</label>
+                    <select id="parentContact">
+                        <option value="">請選擇</option>
+                        <option value="主動配合">主動配合</option>
+                        <option value="有聯繫但被動">有聯繫但被動</option>
+                        <option value="難以聯繫">難以聯繫</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>家長對用藥的態度</label>
+                    <select id="parentMed">
+                        <option value="">請選擇</option>
+                        <option value="按時給藥">按時給藥</option>
+                        <option value="不確定">不確定</option>
+                        <option value="表示不想給">表示不想給</option>
+                        <option value="未詢問">未詢問</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>家長了解服務對象在所內狀況</label>
+                    <select id="parentKnow">
+                        <option value="">請選擇</option>
+                        <option value="了解且關心">了解且關心</option>
+                        <option value="部分了解">部分了解</option>
+                        <option value="不清楚也不詢問">不清楚也不詢問</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>家長能配合所內要求（如：固定接送、提供藥物）</label>
+                    <select id="parentCoop">
+                        <option value="">請選擇</option>
+                        <option value="可以配合">可以配合</option>
+                        <option value="有困難但願意嘗試">有困難但願意嘗試</option>
+                        <option value="無法配合">無法配合</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>家長合作整體評估</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="parentOverall" value="配合度佳"><span>配合度佳，可以繼續溝通</span></label>
+                        <label><input type="radio" name="parentOverall" value="配合度差"><span>配合度差，需要加強溝通才能接案</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 五、現有人力能否承接？ -->
+            <section class="card">
+                <h2>五、現有人力能否承接？</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>目前教保員人數</label>
+                        <input type="number" id="staffCount" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>目前服務對象人數 (不含此案)</label>
+                        <input type="number" id="clientCount" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>若接案，共需照顧人數</label>
+                        <input type="number" id="totalCount" readonly style="background:#eee;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>該對象的支持需求強度</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="supportNeed" value="低"><span>低 (大致能自理)</span></label>
+                        <label><input type="radio" name="supportNeed" value="中"><span>中 (需要不少口頭引導)</span></label>
+                        <label><input type="radio" name="supportNeed" value="高"><span>高 (需要一對一緊盯)</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>現有人力能否安全照顧所有人？</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="canHandle" value="可以"><span>可以</span></label>
+                        <label><input type="radio" name="canHandle" value="勉強"><span>勉強</span></label>
+                        <label><input type="radio" name="canHandle" value="無法"><span>無法，人力不足</span></label>
+                    </div>
+                </div>
+                <p class="hint" style="color:#d9534f">⚠️ 注意：後續兩週內若有新學員將陸續進來，請納入評估考量。</p>
+            </section>
+
+            <!-- 六、綜合評估結論 -->
+            <section class="card">
+                <h2>六、綜合評估結論</h2>
+                <div class="form-group">
+                    <label>本次決定</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="decision" value="正式接案"><span style="background:var(--primary-color); color:white;">正式接案</span></label>
+                        <label><input type="radio" name="decision" value="延長評估兩週"><span style="background:#f0ad4e; color:white; border-color:#eea236;">延長評估兩週</span></label>
+                        <label><input type="radio" name="decision" value="結束試讀，不接案"><span style="background:#d9534f; color:white; border-color:#d43f3a;">結束試讀，不接案</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group hidden-input" id="rejectReasonDiv">
+                    <label>不接案原因（可複選）</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" name="rejectReason" value="情緒行為干擾"><span>情緒行為干擾其他學員</span></label>
+                        <label><input type="checkbox" name="rejectReason" value="攻擊/打人"><span>有攻擊/打人行為</span></label>
+                        <label><input type="checkbox" name="rejectReason" value="人力無法安全承接"><span>人力無法安全承接</span></label>
+                        <label><input type="checkbox" name="rejectReason" value="家長配合度不足"><span>家長配合度不足</span></label>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>補充說明</label>
+                    <textarea id="assessmentNote" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>下次評估日期 (如需延長)</label>
+                    <input type="date" id="nextAssessmentDate">
+                </div>
+            </section>
+
+            <div class="actions">
+                <button type="button" class="btn-primary" id="saveAssessmentBtn">儲存評估表</button>
+            </div>
+            
+            <p class="footer-note">此表單為內部評估文件，請妥善保存。</p>
+        </form>
+    </div>
+
+    <script src="assessment.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>評估表紀錄庫</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            background-color: var(--secondary-color);
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+        tr:hover {
+            background-color: #f1f8f8;
+        }
+        .empty-msg {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-muted);
+        }
+        .nav-links { margin-bottom: 20px; display: flex; gap: 15px; }
+        .nav-links a { color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;}
+        .nav-links a:hover, .nav-links a.active { border-bottom: 2px solid var(--primary-color); }
+        .btn-small {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-small.btn-danger {
+            background-color: #d9534f;
+        }
+        
+        dialog {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 0;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        dialog::backdrop {
+            background: rgba(0,0,0,0.5);
+        }
+        .modal-header {
+            padding: 15px 20px;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .modal-header h3 { margin: 0; }
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 20px;
+            line-height: 1.6;
+            color: var(--text-main);
+        }
+        .detail-section {
+            margin-bottom: 20px;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 15px;
+        }
+        .detail-section:last-child {
+            border-bottom: none;
+        }
+        .detail-section h4 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        .detail-item {
+            margin-bottom: 8px;
+        }
+        .detail-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 120px;
+            vertical-align: top;
+        }
+        .detail-value {
+            display: inline-block;
+            width: calc(100% - 130px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>接案評估表紀錄庫</h1>
+            <p class="subtitle">瑞翔社區日間作業所</p>
+        </header>
+
+        <div class="nav-links">
+            <a href="index.html">填寫紀錄表</a>
+            <a href="records.html">資料庫紀錄</a>
+            <a href="dashboard.html">AI 分析儀表板</a>
+            <a href="assessment.html">接案評估表</a>
+            <a href="assessment-records.html" class="active">評估表紀錄庫</a>
+        
+            <a href="behavior-observation.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">行為觀察 (ABC)</a>
+            <a href="behavior-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">行為紀錄庫</a>
+        </div>
+
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <h2>所有評估紀錄</h2>
+                <div>
+                    <button class="btn-small" id="exportAllWordBtn" style="padding: 8px 15px; margin-right: 10px; background-color: #2b7a78;">📄 匯出全部為 Word</button>
+                    <button class="btn-small" id="exportAssessmentBtn" style="padding: 8px 15px; margin-right: 10px; background-color: #5cb85c;">📥 匯出為 Excel (CSV)</button>
+                    <button class="btn-small btn-danger" id="clearAllBtn" style="padding: 8px 15px;">清空所有評估紀錄</button>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>評估日期</th>
+                            <th>服務對象</th>
+                            <th>試讀開始日期</th>
+                            <th>評估階段</th>
+                            <th>最終決定</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        <!-- 資料由 JS 動態生成 -->
+                    </tbody>
+                </table>
+                <div id="emptyMessage" class="empty-msg" style="display: none;">
+                    目前尚無任何評估紀錄。
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 詳細資料彈出視窗 -->
+    <dialog id="detailModal">
+        <div class="modal-header">
+            <h3>評估表詳細內容</h3>
+            <div>
+                <button class="btn-small" onclick="printModal('modalContent')" style="margin-right: 15px; background: white; color: var(--primary-color); border: 1px solid white;">🖨️ 列印此紀錄</button>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body" id="modalContent">
+            <!-- 詳細內容由 JS 動態生成 -->
+        </div>
+    </dialog>
+
+    <script src="assessment-records.js"></script>
+</body>
+</html>

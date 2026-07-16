@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>情緒與行為觀察紀錄庫</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        th {
+            background-color: var(--secondary-color);
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+        tr:hover {
+            background-color: #f1f8f8;
+        }
+        .empty-msg {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-muted);
+        }
+        .btn-small {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-danger {
+            background-color: #d9534f;
+        }
+        .badge {
+            background-color: #d9534f;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 5px;
+        }
+        
+        dialog {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 0;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        dialog::backdrop {
+            background: rgba(0,0,0,0.5);
+        }
+        .modal-header {
+            padding: 15px 20px;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .modal-header h3 { margin: 0; }
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .detail-item {
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #eee;
+            padding-bottom: 8px;
+        }
+        .detail-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 140px;
+            color: var(--primary-color);
+        }
+        .abc-section {
+            background-color: #fff3f3;
+            border: 1px solid #ffcccc;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>綜合資料庫紀錄</h1>
+            <p class="subtitle">瑞翔社區日間作業所</p>
+        </header>
+
+        <div class="nav-links" style="margin-bottom: 20px; display: flex; gap: 15px;">
+            <a href="index.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">填寫綜合紀錄表</a>
+            <a href="records.html" class="active" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid var(--primary-color);">資料庫紀錄</a>
+            <a href="dashboard.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">AI 分析儀表板</a>
+            <a href="assessment.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">接案評估表</a>
+            <a href="assessment-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">評估表紀錄庫</a>
+        </div>
+
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <h2>所有綜合觀察紀錄</h2>
+                <div>
+                    <button class="btn-small" id="exportCsvBtn" style="padding: 8px 15px; margin-right: 10px; background-color: #5cb85c;">📥 匯出 Excel (CSV)</button>
+                    <button class="btn-small btn-danger" id="clearAllBtn" style="padding: 8px 15px;">清空紀錄</button>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>服務對象</th>
+                            <th>整體情緒</th>
+                            <th>情境/地點</th>
+                            <th>ABC事件</th>
+                            <th>記錄者</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        <!-- 資料動態生成 -->
+                    </tbody>
+                </table>
+                <div id="emptyMessage" class="empty-msg" style="display: none;">
+                    目前尚無任何綜合觀察紀錄。
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 詳細內容對話框 -->
+    <dialog id="detailModal">
+        <div class="modal-header">
+            <h3>綜合紀錄詳細內容</h3>
+            <div>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body" id="modalContent">
+            <!-- 動態內容 -->
+        </div>
+    </dialog>
+
+    <script src="records.js"></script>
+</body>
+</html>
