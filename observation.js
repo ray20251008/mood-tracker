@@ -1461,30 +1461,69 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const promptText = systemInstruction + (extractedTexts.length ? `\n\n以下是紀錄內容：\n\n${extractedTexts.join('\n\n---\n\n')}` : '\n\n請直接辨識並整理附圖／附件中的觀察紀錄內容。');
                 parts.unshift({ text: promptText });
 
-                wordParseStatus.textContent = '🤖 步驟 2/2：正在呼叫 Gemini AI 分析並依服務對象分類填表（約 5～15 秒）...';
+                const modelCandidates = [
+                    'gemini-2.5-flash',
+                    'gemini-2.5-flash-lite',
+                    'gemini-2.0-flash',
+                    'gemini-2.0-flash-lite',
+                    'gemini-2.5-pro'
+                ];
 
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts }],
-                        generationConfig: {
-                            responseMimeType: 'application/json',
-                            temperature: 0.2
-                        }
-                    })
-                });
+                let result = null;
+                let usedModel = '';
+                let lastErrorMsg = '';
+                const failedModels = [];
 
-                if (!response.ok) {
+                for (let mIdx = 0; mIdx < modelCandidates.length; mIdx++) {
+                    const modelName = modelCandidates[mIdx];
+
+                    if (mIdx === 0) {
+                        wordParseStatus.textContent = `🤖 步驟 2/2：正在呼叫 Gemini AI (${modelName}) 分析並分類填表（約 5～15 秒）...`;
+                    } else {
+                        wordParseStatus.textContent = `🔄 上一個模型目前忙碌，自動切換備援模型 (${modelName}) 解析中...`;
+                    }
+
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts }],
+                            generationConfig: {
+                                responseMimeType: 'application/json',
+                                temperature: 0.2
+                            }
+                        })
+                    });
+
+                    if (response.ok) {
+                        result = await response.json();
+                        usedModel = modelName;
+                        break;
+                    }
+
                     let errMsg = `HTTP ${response.status}`;
                     try {
                         const errJson = await response.json();
                         errMsg = errJson.error?.message || errMsg;
                     } catch (e) {}
-                    throw new Error(errMsg);
+                    lastErrorMsg = errMsg;
+                    failedModels.push(`${modelName}(${response.status})`);
+
+                    const isAuthError = response.status === 401 || response.status === 403 || /API[_ ]?key/i.test(errMsg);
+                    if (isAuthError) {
+                        throw new Error(`API 金鑰驗證失敗：${errMsg}`);
+                    }
+
+                    const canFallback = response.status === 429 || response.status === 503 || response.status === 500 || response.status === 404 || /high demand|overload|unavailable|quota|not found|limit/i.test(errMsg);
+                    if (!canFallback) {
+                        throw new Error(errMsg);
+                    }
                 }
 
-                const result = await response.json();
+                if (!result) {
+                    throw new Error(`已依序嘗試 ${failedModels.join(' → ')} 均暫時忙碌或額度受限（最後訊息：${lastErrorMsg}），請稍候再試。`);
+                }
+
                 const rawOut = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
                 const cleaned = rawOut.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
                 const parsedObj = JSON.parse(cleaned);
@@ -1497,7 +1536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 aiParsedRecords = list.map((item, idx) => normalizeParsedObsRecord(item, idx, defaultRecorder));
                 wordParseStatus.style.background = '#e6f6ec';
                 wordParseStatus.style.color = '#1e7e34';
-                wordParseStatus.textContent = `✅ 解析成功！共整理出 ${aiParsedRecords.length} 位服務使用者的紀錄，請在下方預覽確認後一鍵存入。`;
+                wordParseStatus.textContent = `✅ 解析成功（使用模型：${usedModel}）！共整理出 ${aiParsedRecords.length} 位服務使用者的紀錄，請在下方預覽確認後一鍵存入。`;
                 renderParsedResultCards();
             } catch (err) {
                 console.error('AI 解析 Word/照片失敗:', err);
