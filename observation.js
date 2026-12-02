@@ -1461,13 +1461,57 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const promptText = systemInstruction + (extractedTexts.length ? `\n\n以下是紀錄內容：\n\n${extractedTexts.join('\n\n---\n\n')}` : '\n\n請直接辨識並整理附圖／附件中的觀察紀錄內容。');
                 parts.unshift({ text: promptText });
 
-                const modelCandidates = [
+                // 動態向 Google 查詢此 API Key 目前實際可用的最新 Gemini 模型清單
+                const discoverAvailableModels = async () => {
+                    try {
+                        wordParseStatus.textContent = '🔍 步驟 2/3：正在查詢 Google 目前最新可用的 Gemini 模型...';
+                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
+                        if (!res.ok) return [];
+                        const data = await res.json();
+                        const rawModels = Array.isArray(data.models) ? data.models : [];
+
+                        const usable = rawModels
+                            .filter(m => {
+                                const name = String(m.name || '').replace(/^models\//, '');
+                                const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+                                if (!methods.includes('generateContent')) return false;
+                                if (!/^gemini-/i.test(name)) return false;
+                                if (/embedding|imagen|veo|tts|audio|robotics|computer-use|deep-research|aqa|lyria|live|thinking-exp|image/i.test(name)) return false;
+                                return true;
+                            })
+                            .map(m => String(m.name || '').replace(/^models\//, ''));
+
+                        const scoreModel = (name) => {
+                            const lower = name.toLowerCase();
+                            const verMatch = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
+                            const major = verMatch ? Number(verMatch[1]) : 0;
+                            const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
+                            let score = major * 1000 + minor * 100;
+                            if (lower === 'gemini-flash-latest') score += 3500;
+                            else if (lower.includes('flash') && !lower.includes('lite')) score += 60;
+                            else if (lower.includes('flash-lite')) score += 45;
+                            else if (lower.includes('pro')) score += 30;
+                            if (lower.includes('preview') || lower.includes('exp')) score -= 5;
+                            return score;
+                        };
+
+                        const unique = [...new Set(usable)].sort((a, b) => scoreModel(b) - scoreModel(a));
+                        return unique.slice(0, 8);
+                    } catch (e) {
+                        console.warn('查詢可用模型清單失敗，改用預設清單:', e);
+                        return [];
+                    }
+                };
+
+                const discoveredModels = await discoverAvailableModels();
+                const fallbackDefaults = [
+                    'gemini-flash-latest',
                     'gemini-2.5-flash',
-                    'gemini-2.5-flash-lite',
-                    'gemini-2.0-flash',
-                    'gemini-2.0-flash-lite',
-                    'gemini-2.5-pro'
+                    'gemini-2.5-flash-lite'
                 ];
+                const modelCandidates = discoveredModels.length > 0
+                    ? discoveredModels
+                    : fallbackDefaults;
 
                 let result = null;
                 let usedModel = '';
@@ -1478,12 +1522,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const modelName = modelCandidates[mIdx];
 
                     if (mIdx === 0) {
-                        wordParseStatus.textContent = `🤖 步驟 2/2：正在呼叫 Gemini AI (${modelName}) 分析並分類填表（約 5～15 秒）...`;
+                        wordParseStatus.textContent = `🤖 步驟 3/3：正在呼叫最新模型 (${modelName}) 分析並分類填表（約 5～15 秒）...`;
                     } else {
-                        wordParseStatus.textContent = `🔄 上一個模型目前忙碌，自動切換備援模型 (${modelName}) 解析中...`;
+                        wordParseStatus.textContent = `🔄 上一個模型目前忙碌，自動切換可用模型 (${modelName}) 解析中...`;
                     }
 
-                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -1514,7 +1558,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         throw new Error(`API 金鑰驗證失敗：${errMsg}`);
                     }
 
-                    const canFallback = response.status === 429 || response.status === 503 || response.status === 500 || response.status === 404 || /high demand|overload|unavailable|quota|not found|limit/i.test(errMsg);
+                    const canFallback = response.status === 429 || response.status === 503 || response.status === 500 || response.status === 404 || response.status === 400 || /high demand|overload|unavailable|quota|not found|limit/i.test(errMsg);
                     if (!canFallback) {
                         throw new Error(errMsg);
                     }
