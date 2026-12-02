@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服務觀察紀錄表｜瑞翔社區日間作業所</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .container {
+            max-width: 920px;
+        }
+        .nav-links {
+            margin-bottom: 16px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: bold;
+            border-bottom: 2px solid transparent;
+            padding-bottom: 2px;
+        }
+        .nav-links a.active,
+        .nav-links a:hover {
+            border-bottom: 2px solid var(--primary-color);
+        }
+        .storage-banner {
+            margin-bottom: 16px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #eef7f6;
+            border: 1px solid #cce6e4;
+            font-size: 0.9rem;
+            color: #245f5d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .storage-banner.warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+        .sub-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .sub-tab-btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .sub-tab-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        .count-pill {
+            display: inline-block;
+            font-size: 0.82rem;
+            background: rgba(255,255,255,0.22);
+            padding: 1px 8px;
+            border-radius: 12px;
+            margin-left: 6px;
+        }
+        .sub-tab-btn:not(.active) .count-pill {
+            background: var(--secondary-color);
+            color: var(--primary-color);
+        }
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-bottom: 18px;
+        }
+        .card-header-flex h2 {
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+        .btn-small {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 7px 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .btn-small:hover {
+            opacity: 0.9;
+        }
+        .btn-outline {
+            background: white;
+            color: var(--primary-color);
+            border: 1.5px solid var(--primary-color);
+        }
+        .btn-outline:hover {
+            background: var(--secondary-color);
+        }
+        .btn-danger {
+            background-color: #d9534f;
+            color: white;
+        }
+        .quick-range-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .quick-chip {
+            padding: 4px 11px;
+            border-radius: 16px;
+            border: 1px solid #b7dad7;
+            background: #f3faf9;
+            color: var(--primary-color);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .quick-chip:hover {
+            background: var(--secondary-color);
+        }
+        .edit-banner {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #fff8e6;
+            border: 1px solid #f0c36d;
+            color: #7a5200;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .edit-banner.active {
+            display: flex;
+        }
+
+        /* 自動連動摘要區 */
+        .sync-card {
+            background: linear-gradient(135deg, #f4fbfa 0%, #eef7f6 100%);
+            border: 1.5px solid #bfe0dd;
+        }
+        .sync-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .sync-stat-box {
+            background: white;
+            border: 1px solid #d5ecea;
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+        .sync-stat-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .sync-stat-value {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .sync-stat-value.alert {
+            color: #c9302c;
+        }
+        .abc-index-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .abc-index-item {
+            background: #fff6f6;
+            border: 1px solid #f3c6c6;
+            border-left: 4px solid #d9534f;
+            border-radius: 6px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .abc-index-meta {
+            font-size: 0.85rem;
+            color: #9e2a2b;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+        .abc-index-desc {
+            font-size: 0.9rem;
+            color: #333;
+        }
+        .note-ref-box {
+            margin-top: 12px;
+            background: white;
+            border: 1px dashed #b9dcd9;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+        }
+        .note-ref-box summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .note-ref-item {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        /* 動態列項目 */
+        .dynamic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .entry-card {
+            background: #fafcfd;
+            border: 1px solid #d8e6e5;
+            border-radius: 10px;
+            padding: 15px;
+            position: relative;
+        }
+        .entry-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+        .entry-num {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--primary-color);
+            background: var(--secondary-color);
+            padding: 2px 10px;
+            border-radius: 12px;
+        }
+        .entry-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .entry-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .entry-card label {
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+            color: #444;
+        }
+        .entry-card input[type="text"],
+        .entry-card select,
+        .entry-card textarea {
+            padding: 9px 10px;
+            font-size: 0.93rem;
+        }
+        .btn-add-row {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px dashed #9cc8c5;
+            background: #f5fbfa;
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-add-row:hover {
+            background: var(--secondary-color);
+        }
+        .tag-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .tag-positive { background: #e6f6ec; color: #1e7e34; }
+        .tag-progress { background: #e3f2fd; color: #0d5aa7; }
+        .tag-guide { background: #fff3cd; color: #856404; }
+        .tag-health { background: #fdecea; color: #a71d2a; }
+
+        /* 紀錄庫表格 */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 14px;
+        }
+        .list-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+        }
+        .list-table th, .list-table td {
+            padding: 11px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.92rem;
+            vertical-align: top;
+        }
+        .list-table th {
+            background: var(--secondary-color);
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+        .list-table tr:hover {
+            background: #f5faf9;
+        }
+        .search-bar {
+            margin-top: 12px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .search-bar input {
+            flex: 1;
+            min-width: 220px;
+            padding: 9px 12px;
+            font-size: 0.94rem;
+        }
+        .empty-msg {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-muted);
+        }
+        .action-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .action-row .btn-primary,
+        .action-row .btn-secondary {
+            flex: 1;
+            min-width: 220px;
+            margin-bottom: 0;
+        }
+
+        /* 對話框與正式列印表單 */
+        dialog {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 6px 28px rgba(0, 0, 0, 0.22);
+            padding: 0;
+            width: 94%;
+            max-width: 880px;
+            max-height: 92vh;
+            overflow-y: auto;
+            margin: auto;
+        }
+        dialog::backdrop {
+            background: rgba(0, 0, 0, 0.52);
+        }
+        .modal-header {
+            padding: 14px 20px;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            gap: 10px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.05rem;
+        }
+        .modal-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-body {
+            padding: 24px 28px;
+            background: white;
+        }
+
+        /* 正式公文／紀錄表列印版面 */
+        .print-sheet {
+            color: #111;
+            font-size: 13.5px;
+            line-height: 1.55;
+        }
+        .print-title {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            color: #111;
+        }
+        .print-meta {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            font-size: 13px;
+            padding: 6px 0;
+            border-top: 2px solid #222;
+            border-bottom: 1px solid #444;
+            margin-bottom: 6px;
+        }
+        .print-privacy {
+            font-size: 12px;
+            color: #444;
+            margin-bottom: 12px;
+        }
+        .print-section-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            margin: 14px 0 6px;
+            color: #111;
+            padding-left: 6px;
+            border-left: 3.5px solid #2b7a78;
+        }
+        .print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .print-table th,
+        .print-table td {
+            border: 1px solid #333;
+            padding: 6px 8px;
+            text-align: left;
+            vertical-align: top;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .print-table th {
+            background: #eef5f4;
+            font-weight: 700;
+            color: #111;
+        }
+        .print-sync-box {
+            border: 1px solid #333;
+            padding: 8px 10px;
+            background: #fafafa;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .print-sign-row {
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 13.5px;
+            padding-top: 8px;
+        }
+
+        @media (max-width: 680px) {
+            .entry-grid-3,
+            .entry-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .modal-body {
+                padding: 16px;
+            }
+        }
+
+        /* 列印專用：只印正式表單區域 */
+        @media print {
+            body {
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+            }
+            body > .container,
+            #abcDetailModal {
+                display: none !important;
+            }
+            #printModal {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #printModal::backdrop {
+                display: none !important;
+            }
+            #printModal .modal-header {
+                display: none !important;
+            }
+            #printModal .modal-body {
+                padding: 0 !important;
+            }
+            .print-table tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>服務觀察紀錄表</h1>
+            <p class="subtitle">瑞翔社區日間作業所｜日常優勢、同儕互動與情緒資料庫自動連動</p>
+        </header>
+
+        <div class="nav-links">
+            <a href="index.html">填寫綜合紀錄表</a>
+            <a href="records.html">資料庫紀錄</a>
+            <a href="observation.html" class="active">服務觀察紀錄</a>
+            <a href="dashboard.html">AI 分析儀表板</a>
+            <a href="assessment.html">接案評估表</a>
+            <a href="assessment-records.html">評估表紀錄庫</a>
+        </div>
+
+        <div id="storageStatusBanner" class="storage-banner">
+            <div id="storageStatusText">💾 正在載入大容量資料庫狀態...</div>
+            <a href="records.html" style="color: inherit; font-weight: bold; text-decoration: underline;">前往情緒紀錄庫 / 空間診斷</a>
+        </div>
+
+        <div class="sub-tabs">
+            <button type="button" class="sub-tab-btn active" id="tabFormBtn">📝 填寫／編輯觀察紀錄</button>
+            <button type="button" class="sub-tab-btn" id="tabListBtn">📚 觀察紀錄庫與列印 <span class="count-pill" id="obsCountBadge">0</span></button>
+        </div>
+
+        <!-- ======================= 分頁一：填寫／編輯表單 ======================= -->
+        <div id="formTabPanel">
+            <div id="editModeBanner" class="edit-banner">
+                <div id="editModeText">✏️ 正在編輯既有紀錄</div>
+                <button type="button" class="btn-small btn-outline" id="cancelEditBtn">取消編輯，新增空白表單</button>
+            </div>
+
+            <form id="observationForm">
+                <!-- 一、基本資料 -->
+                <section class="card">
+                    <div class="card-header-flex">
+                        <h2>一、基本資料與紀錄期間</h2>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn-small btn-outline" id="loadSampleBtn">📋 套用高齊示範範例</button>
+                            <button type="button" class="btn-small btn-outline" id="resetFormBtn">清空重填</button>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="obsTarget">服務使用者姓名</label>
+                            <input type="text" id="obsTarget" list="targetSuggestions" placeholder="輸入或選擇服務對象（自動連動情緒庫）" required>
+                            <datalist id="targetSuggestions"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="obsRecorder">紀錄者</label>
+                            <input type="text" id="obsRecorder" placeholder="支持者姓名" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="periodStart">紀錄期間（起）</label>
+                            <input type="date" id="periodStart" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="periodEnd">紀錄期間（迄）</label>
+                            <input type="date" id="periodEnd" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: -10px;">
+                        <div class="quick-range-bar">
+                            <span style="font-size: 0.82rem; color: var(--text-muted); align-self: center;">快速設定期間：</span>
+                            <button type="button" class="quick-chip" data-range="thisWeek">本週（一～五）</button>
+                            <button type="button" class="quick-chip" data-range="lastWeek">上週（一～五）</button>
+                            <button type="button" class="quick-chip" data-range="last14">近 14 天</button>
+                            <button type="button" class="quick-chip" data-range="thisMonth">本月</button>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="unitName">單位</label>
+                            <input type="text" id="unitName" value="瑞翔社區日間作業所">
+                        </div>
+                        <div class="form-group">
+                            <label for="privacyNote">隱私代號註記</label>
+                            <input type="text" id="privacyNote" value="本紀錄中其他服務使用者一律以代號（○）呈現。">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 二、情緒行為資料庫自動連動摘要（零重複核心） -->
+                <section class="card sync-card">
+                    <div class="card-header-flex">
+                        <h2>二、情緒行為資料庫自動連動（不重複抄寫 ABC）</h2>
+                        <button type="button" class="btn-small" id="resyncBtn">🔄 重新同步情緒庫</button>
+                    </div>
+                    <p class="hint" style="margin-top: -8px;">
+                        系統會依上方「服務使用者」與「紀錄期間」自動讀取綜合紀錄庫的每日情緒與 ABC 事件索引。重大衝突細節請留在《情緒行為紀錄表》，這裡只保留索引即可。
+                    </p>
+
+                    <div id="syncPreviewContainer">
+                        <div style="color: var(--text-muted); font-size: 0.92rem;">請先輸入服務使用者姓名與紀錄期間，系統將自動載入同期情緒與 ABC 紀錄摘要。</div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 14px; margin-bottom: 0;">
+                        <label for="manualAbcIndex">額外事件索引備註（選填：若該事件僅記於紙本或需補充索引一行摘要）</label>
+                        <input type="text" id="manualAbcIndex" placeholder="例：11/24 11:00 丟玩偶、碰撞同儕與威脅性言語（細節詳見情緒行為紀錄表）">
+                    </div>
+                </section>
+
+                <!-- 三、日常能力、優勢與具體觀察 -->
+                <section class="card">
+                    <div class="card-header-flex">
+                        <h2>三、日常能力、優勢與非情緒類觀察</h2>
+                    </div>
+                    <p class="hint" style="margin-top: -8px;">
+                        只記網頁選單「看不出來」的具體生活表現、優勢進步或人際界線小事件；不需要每行硬湊分析，分析與策略集中寫在最後一段即可。
+                    </p>
+
+                    <div id="dailyItemsList" class="dynamic-list"></div>
+                    <button type="button" class="btn-add-row" id="addDailyBtn">＋ 新增一筆日常觀察</button>
+                </section>
+
+                <!-- 四、同儕互動觀察 -->
+                <section class="card">
+                    <div class="card-header-flex">
+                        <h2>四、同儕互動觀察（分對象紀錄關係與機會教育）</h2>
+                    </div>
+                    <p class="hint" style="margin-top: -8px;">
+                        記錄平常的同儕關係基礎與互動模式（其他服務使用者請以代號「○」表示），作為日常機會教育與 ISP 人際目標的依據。
+                    </p>
+
+                    <div id="peerItemsList" class="dynamic-list"></div>
+                    <button type="button" class="btn-add-row" id="addPeerBtn">＋ 新增一位互動對象</button>
+                </section>
+
+                <!-- 五、期間綜合分析、長期策略與聯繫簽核 -->
+                <section class="card">
+                    <div class="card-header-flex">
+                        <h2>五、期間綜合分析、中長期策略與通報聯繫</h2>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="healthContext">近期身心／環境背景補充（選填）</label>
+                        <textarea id="healthContext" rows="2" placeholder="如：生理不適（頭痛、睡眠不足）、服藥調整或近期情緒敏感點..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="summaryAnalysis">支持者綜合分析（整期彙整寫一次）</label>
+                        <textarea id="summaryAnalysis" rows="3" placeholder="整合日常優勢、同儕關係與同期情緒脈絡的整體觀察與分析..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="longTermStrategy">後續中長期支持策略（聚焦習慣建立、人際引導與預警機制）</label>
+                        <textarea id="longTermStrategy" rows="3" placeholder="與當下危機安撫區隔，填寫接下來日常如何引導、練習或延伸優勢..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>通報／聯繫狀態（可複選）</label>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="notifyStatus" value="已告知社工"><span>已告知社工</span></label>
+                            <label><input type="checkbox" name="notifyStatus" value="已告知主任"><span>已告知主任</span></label>
+                            <label><input type="checkbox" name="notifyStatus" value="已聯繫家屬"><span>已聯繫家屬</span></label>
+                            <label><input type="checkbox" name="notifyStatus" value="已在情緒表通報"><span>已在情緒表通報</span></label>
+                            <label><input type="checkbox" name="notifyStatus" value="不需通報"><span>不需通報</span></label>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="socialWorkerName">社工簽核姓名（選填，留空列印簽名線）</label>
+                            <input type="text" id="socialWorkerName" placeholder="留空則於列印時顯示手寫底線">
+                        </div>
+                        <div class="form-group">
+                            <label for="directorName">主任簽核姓名（選填，留空列印簽名線）</label>
+                            <input type="text" id="directorName" placeholder="留空則於列印時顯示手寫底線">
+                        </div>
+                    </div>
+                </section>
+
+                <div class="action-row">
+                    <button type="submit" class="btn-primary" id="saveObsBtn">💾 儲存服務觀察紀錄</button>
+                    <button type="button" class="btn-secondary" id="previewCurrentBtn">🖨️ 預覽／列印正式表單</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ======================= 分頁二：觀察紀錄庫 ======================= -->
+        <div id="listTabPanel" style="display: none;">
+            <section class="card">
+                <div class="card-header-flex">
+                    <h2>所有服務觀察紀錄</h2>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn-small" id="exportObsCsvBtn" style="background-color: #5cb85c;">📥 匯出 Excel (CSV)</button>
+                        <button type="button" class="btn-small" id="exportObsJsonBtn" style="background-color: #0275d8;">💾 匯出完整備份 (JSON)</button>
+                        <button type="button" class="btn-small" id="importObsJsonBtn" style="background-color: #f0ad4e;">📂 匯入還原 (JSON)</button>
+                        <input type="file" id="importObsJsonInput" accept=".json" style="display: none;">
+                    </div>
+                </div>
+
+                <div class="search-bar">
+                    <input type="text" id="obsSearchInput" placeholder="🔍 搜尋服務使用者、期間、同儕代號、觀察內容或紀錄者...">
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="list-table">
+                        <thead>
+                            <tr>
+                                <th>紀錄期間</th>
+                                <th>服務使用者</th>
+                                <th>日常觀察</th>
+                                <th>同儕互動對象</th>
+                                <th>情緒庫連動</th>
+                                <th>紀錄者</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="obsTableBody"></tbody>
+                    </table>
+                    <div id="obsEmptyMessage" class="empty-msg" style="display: none;">
+                        目前尚無服務觀察紀錄。請切換至「填寫／編輯觀察紀錄」建立第一筆！
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <p class="footer-note" style="margin-top: 18px;">此表單與綜合情緒行為紀錄庫整合儲存，重大事件 ABC 細節請留存於情緒紀錄表，避免重複填寫。</p>
+    </div>
+
+    <!-- 正式表單預覽與列印對話框 -->
+    <dialog id="printModal">
+        <div class="modal-header">
+            <h3>🖨️ 服務觀察紀錄｜正式表單預覽</h3>
+            <div class="modal-header-actions">
+                <button type="button" class="btn-small" id="doPrintBtn" style="background: white; color: var(--primary-color);">🖨️ 列印 / 另存 PDF</button>
+                <button type="button" class="close-btn" id="closePrintModalBtn">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body" id="printSheetArea"></div>
+    </dialog>
+
+    <!-- 檢視連動 ABC 原始詳細內容對話框 -->
+    <dialog id="abcDetailModal">
+        <div class="modal-header" style="background: #b83b38;">
+            <h3>📌 連動情緒行為紀錄（唯讀檢視）</h3>
+            <button type="button" class="close-btn" id="closeAbcDetailBtn">&times;</button>
+        </div>
+        <div class="modal-body" id="abcDetailBody"></div>
+    </dialog>
+
+    <script src="storage.js"></script>
+    <script src="observation.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const tableBody = document.getElementById('recordsTableBody');
     const emptyMessage = document.getElementById('emptyMessage');
     const modal = document.getElementById('detailModal');
@@ -6,8 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeModalBtn = document.getElementById('closeModalBtn');
 
     // 載入並顯示紀錄
-    const loadRecords = () => {
-        const records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    const loadRecords = async () => {
+        const records = await AppStorage.getAssessmentRecords();
         
         tableBody.innerHTML = '';
         
@@ -62,9 +62,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 綁定匯出 Word 按鈕事件
         document.querySelectorAll('.export-word-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 const id = parseInt(e.target.getAttribute('data-id'));
-                const records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+                const records = await AppStorage.getAssessmentRecords();
                 const record = records.find(r => r.id === id);
                 if (record) {
                     exportWord([record], `接案評估表_${record.serviceTarget}_${record.assessmentDate}.doc`);
@@ -74,18 +74,18 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // 刪除單筆紀錄
-    const deleteRecord = (id) => {
-        let records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    const deleteRecord = async (id) => {
+        let records = await AppStorage.getAssessmentRecords();
         records = records.filter(r => r.id !== id);
-        localStorage.setItem('assessmentRecords', JSON.stringify(records));
-        loadRecords();
+        await AppStorage.saveAssessmentRecords(records);
+        await loadRecords();
     };
 
     // 清空所有紀錄
-    document.getElementById('clearAllBtn').addEventListener('click', () => {
+    document.getElementById('clearAllBtn').addEventListener('click', async () => {
         if (confirm('⚠️ 警告：您確定要清空「所有」評估紀錄嗎？此動作無法復原！')) {
-            localStorage.removeItem('assessmentRecords');
-            loadRecords();
+            await AppStorage.saveAssessmentRecords([]);
+            await loadRecords();
         }
     });
 
@@ -95,8 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 顯示詳細資料
-    const showDetails = (id) => {
-        const records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    const showDetails = async (id) => {
+        const records = await AppStorage.getAssessmentRecords();
         const record = records.find(r => r.id === id);
         if (!record) return;
 
@@ -201,7 +201,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // 初始化載入
-    loadRecords();
+    await AppStorage.init();
+    await loadRecords();
 
     // Word 匯出內容生成
     const generateWordContent = (record) => {
@@ -311,8 +312,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // 匯出全部 Word 邏輯
-    document.getElementById('exportAllWordBtn')?.addEventListener('click', () => {
-        const records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    document.getElementById('exportAllWordBtn')?.addEventListener('click', async () => {
+        const records = await AppStorage.getAssessmentRecords();
         if(records.length === 0) {
             alert('目前沒有任何紀錄可以匯出！');
             return;
@@ -324,8 +325,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 匯出 CSV 邏輯
-    document.getElementById('exportAssessmentBtn')?.addEventListener('click', () => {
-        const records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    document.getElementById('exportAssessmentBtn')?.addEventListener('click', async () => {
+        const records = await AppStorage.getAssessmentRecords();
         if(records.length === 0) {
             alert('目前沒有任何紀錄可以匯出！');
             return;

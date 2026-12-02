@@ -14,12 +14,17 @@
             <p class="subtitle">瑞翔社區日間作業所</p>
         </header>
 
-        <div class="nav-links" style="margin-bottom: 20px; display: flex; gap: 15px;">
+        <div class="nav-links" style="margin-bottom: 14px; display: flex; gap: 15px; flex-wrap: wrap;">
             <a href="index.html" class="active" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid var(--primary-color);">填寫綜合紀錄表</a>
             <a href="records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">資料庫紀錄</a>
+            <a href="observation.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">服務觀察紀錄</a>
             <a href="dashboard.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">AI 分析儀表板</a>
             <a href="assessment.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">接案評估表</a>
             <a href="assessment-records.html" style="color: var(--primary-color); text-decoration: none; font-weight: bold; border-bottom: 2px solid transparent;">評估表紀錄庫</a>
+        </div>
+
+        <div id="storageStatusBar" style="margin-bottom: 18px; padding: 10px 14px; border-radius: 8px; background: #eef7f6; border: 1px solid #cce6e4; font-size: 0.9rem; color: #245f5d; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span>💾 正在偵測大容量資料庫...</span>
         </div>
 
         <form id="recordForm">
@@ -338,6 +343,7 @@
         </form>
     </div>
 
+    <script src="storage.js"></script>
     <script src="script.js"></script>
     <style>
         /* Switch switch component style */

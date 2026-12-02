@@ -1,4 +1,38 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    const storageStatusBar = document.getElementById('storageStatusBar');
+
+    const refreshStorageStatus = async () => {
+        if (!storageStatusBar || typeof AppStorage === 'undefined') return;
+        try {
+            const info = await AppStorage.getStatusSummary();
+            if (info.isUnlimited) {
+                storageStatusBar.style.background = '#eef7f6';
+                storageStatusBar.style.borderColor = '#cce6e4';
+                storageStatusBar.style.color = '#245f5d';
+                storageStatusBar.innerHTML = `
+                    <span>✅ <strong>${info.label}</strong>｜目前已存 <strong>${info.comprehensiveCount}</strong> 筆（${info.capacityText}）</span>
+                    <a href="records.html" style="color:#2b7a78; font-weight:bold; text-decoration:underline;">前往紀錄庫 / 備份</a>
+                `;
+            } else {
+                const isNearFull = info.localStorage.percent >= 80;
+                storageStatusBar.style.background = isNearFull ? '#fff3cd' : '#eef7f6';
+                storageStatusBar.style.borderColor = isNearFull ? '#ffc107' : '#cce6e4';
+                storageStatusBar.style.color = isNearFull ? '#856404' : '#245f5d';
+                storageStatusBar.innerHTML = `
+                    <span>${isNearFull ? '⚠️' : '💾'} <strong>${info.label}</strong>｜目前已存 <strong>${info.comprehensiveCount}</strong> 筆（${info.capacityText}）${isNearFull ? ' — 建議改用「啟動大容量系統.bat」或前往紀錄庫清理共用空間' : ''}</span>
+                    <a href="records.html" style="color:${isNearFull ? '#856404' : '#2b7a78'}; font-weight:bold; text-decoration:underline;">空間診斷與清理</a>
+                `;
+            }
+        } catch (err) {
+            console.error('更新儲存狀態失敗:', err);
+        }
+    };
+
+    if (typeof AppStorage !== 'undefined') {
+        await AppStorage.init();
+        await refreshStorageStatus();
+    }
+
     // 1. 自動設定今天日期
     const dateInput = document.getElementById('recordDate');
     const today = new Date().toISOString().split('T')[0];
@@ -51,7 +85,6 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleAbcBtn.addEventListener('change', (e) => {
             if (e.target.checked) {
                 abcDetailedSection.style.display = 'block';
-                // 自動帶入現在時間到 ABC 時間欄位
                 const now = new Date();
                 const hours = String(now.getHours()).padStart(2, '0');
                 const minutes = String(now.getMinutes()).padStart(2, '0');
@@ -62,16 +95,81 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // 3.5 自動草稿暫存與還原（改存 sessionStorage，避免佔用 localStorage 空間）
+    const formEl = document.getElementById('recordForm');
+    const DRAFT_KEY = 'comprehensiveRecordDraft_v1';
+
+    const saveDraft = () => {
+        if (!formEl) return;
+        const draft = {};
+        formEl.querySelectorAll('input, select, textarea').forEach((el, idx) => {
+            const key = el.id || `${el.name}_${el.value}_${idx}`;
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                draft[key] = el.checked;
+            } else {
+                draft[key] = el.value;
+            }
+        });
+        try {
+            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (e) {}
+    };
+
+    const restoreDraft = () => {
+        const raw = sessionStorage.getItem(DRAFT_KEY) || localStorage.getItem(DRAFT_KEY);
+        if (!raw || !formEl) return;
+        try {
+            const draft = JSON.parse(raw);
+            formEl.querySelectorAll('input, select, textarea').forEach((el, idx) => {
+                const key = el.id || `${el.name}_${el.value}_${idx}`;
+                if (!(key in draft)) return;
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    el.checked = Boolean(draft[key]);
+                } else if (el.id !== 'recordDate' || draft[key]) {
+                    el.value = draft[key];
+                }
+            });
+            if (toggleAbcBtn && abcDetailedSection) {
+                abcDetailedSection.style.display = toggleAbcBtn.checked ? 'block' : 'none';
+            }
+            ['locOtherRadio:locationOther', 'obsOtherCheckbox:observedOther', 'strategyOtherCheckbox:strategyOther', 'handlingOtherCheckbox:handlingOther', 'resultOtherRadio:resultOther'].forEach(pair => {
+                const [chkId, txtId] = pair.split(':');
+                const chk = document.getElementById(chkId);
+                const txt = document.getElementById(txtId);
+                if (chk && txt) {
+                    txt.classList.toggle('active', chk.checked);
+                }
+            });
+        } catch (err) {
+            console.error('還原草稿失敗:', err);
+        }
+    };
+
+    restoreDraft();
+    if (formEl) {
+        formEl.addEventListener('input', saveDraft);
+        formEl.addEventListener('change', saveDraft);
+    }
+
     // 4. 儲存表單
-    document.getElementById('saveBtn').addEventListener('click', () => {
-        const serviceTarget = document.getElementById('serviceTarget').value;
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+        let serviceTarget = document.getElementById('serviceTarget').value.trim();
         const recordDate = document.getElementById('recordDate').value;
-        const recorder = document.getElementById('recorder').value;
+        let recorder = document.getElementById('recorder').value.trim();
         
-        if (!serviceTarget || !recorder) {
-            alert('請填寫服務對象姓名與紀錄人員！');
-            document.getElementById('serviceTarget').focus();
-            return;
+        if (!serviceTarget) {
+            const inputName = prompt('您尚未填寫最上方的「服務對象」姓名，請直接在此輸入即可完成儲存：', '林芷嫻');
+            if (!inputName || !inputName.trim()) {
+                document.getElementById('serviceTarget').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('serviceTarget').focus();
+                return;
+            }
+            serviceTarget = inputName.trim();
+            document.getElementById('serviceTarget').value = serviceTarget;
+        }
+        if (!recorder) {
+            recorder = '許芳敏';
+            document.getElementById('recorder').value = recorder;
         }
         
         // 收集日常資料
@@ -165,25 +263,44 @@ document.addEventListener('DOMContentLoaded', () => {
             timestamp: new Date().toLocaleString()
         };
 
-        // 儲存到 localStorage (我們使用新的 comprehensiveRecords 以免舊版衝突)
-        let records = JSON.parse(localStorage.getItem('comprehensiveRecords') || '[]');
-        records.push(record);
-        localStorage.setItem('comprehensiveRecords', JSON.stringify(records));
-        
-        // UI 儲存動畫
         const btn = document.getElementById('saveBtn');
         const originalText = btn.textContent;
+        btn.disabled = true;
         btn.textContent = '儲存中...';
         btn.style.backgroundColor = '#1f5f5c';
-        
-        setTimeout(() => {
-            alert('綜合紀錄已成功儲存至資料庫！');
+
+        try {
+            const records = await AppStorage.getComprehensiveRecords();
+            records.push(record);
+            await AppStorage.saveComprehensiveRecords(records);
+
+            sessionStorage.removeItem(DRAFT_KEY);
+            try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+
+            await refreshStorageStatus();
+
+            setTimeout(() => {
+                alert(`綜合紀錄已成功儲存至資料庫！（目前共 ${records.length} 筆）`);
+                btn.disabled = false;
+                btn.textContent = originalText;
+                btn.style.backgroundColor = '';
+                document.getElementById('recordForm').reset();
+                document.getElementById('recordDate').value = today;
+                abcDetailedSection.style.display = 'none';
+            }, 300);
+        } catch (err) {
+            btn.disabled = false;
             btn.textContent = originalText;
             btn.style.backgroundColor = '';
-            document.getElementById('recordForm').reset();
-            // 恢復
-            document.getElementById('recordDate').value = today;
-            abcDetailedSection.style.display = 'none';
-        }, 800);
+
+            const wantDownload = confirm(
+                '儲存失敗（瀏覽器共用空間已滿）：' + err.message +
+                '\n\n為了避免您剛才輸入的內容遺失，是否要先將「這筆紀錄」下載成備份檔 (.json)？' +
+                '\n\n💡 徹底解決方法：\n1. 點兩下資料夾內的「啟動大容量系統.bat」（直接存到電腦硬碟，可存數萬筆永不滿！）\n2. 或前往「資料庫紀錄 → 🧹 空間診斷」查看是哪個舊工具佔滿了 5MB 空間。'
+            );
+            if (wantDownload && typeof AppStorage !== 'undefined') {
+                AppStorage.downloadJSON({ comprehensiveRecords: [record] }, `單筆緊急備份_${serviceTarget}_${recordDate}.json`);
+            }
+        }
     });
 });

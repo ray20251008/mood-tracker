@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     clientInput.addEventListener('input', updateTotal);
 
     // 4. 儲存表單資料
-    document.getElementById('saveAssessmentBtn').addEventListener('click', () => {
+    document.getElementById('saveAssessmentBtn').addEventListener('click', async () => {
         const serviceTarget = document.getElementById('serviceTarget').value;
         const trialStartDate = document.getElementById('trialStartDate').value;
         
@@ -122,27 +122,38 @@ document.addEventListener('DOMContentLoaded', () => {
             decision: document.querySelector('input[name="decision"]:checked')?.value || '未決定'
         };
 
-        let records = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
-        
-        // 檢查是否已經有這個人的紀錄，如果有就覆蓋最新的評估狀態 (簡化版邏輯)
-        records.push(record);
-        
-        localStorage.setItem('assessmentRecords', JSON.stringify(records));
-
-        // UI 儲存動畫
         const btn = document.getElementById('saveAssessmentBtn');
         const originalText = btn.textContent;
+        btn.disabled = true;
         btn.textContent = '儲存中...';
         btn.style.backgroundColor = '#1f5f5c';
-        
-        setTimeout(() => {
-            alert('接案評估表已成功儲存！系統會根據試讀日期自動設定一個月後的提醒。');
+
+        try {
+            const records = await AppStorage.getAssessmentRecords();
+            records.push(record);
+            await AppStorage.saveAssessmentRecords(records);
+
+            setTimeout(() => {
+                alert(`接案評估表已成功儲存！（目前共 ${records.length} 筆）系統會根據試讀日期自動設定一個月後的提醒。`);
+                btn.disabled = false;
+                btn.textContent = originalText;
+                btn.style.backgroundColor = '';
+                document.getElementById('assessmentForm').reset();
+                document.getElementById('assessmentDate').value = today;
+                rejectReasonDiv.classList.remove('active');
+                medNameInput.classList.remove('active');
+            }, 300);
+        } catch (err) {
+            btn.disabled = false;
             btn.textContent = originalText;
             btn.style.backgroundColor = '';
-            document.getElementById('assessmentForm').reset();
-            document.getElementById('assessmentDate').value = today;
-            rejectReasonDiv.classList.remove('active');
-            medNameInput.classList.remove('active');
-        }, 800);
+            const wantDownload = confirm(
+                '儲存失敗（瀏覽器空間可能已滿）：' + err.message +
+                '\n\n是否先將這筆評估表下載成備份檔 (.json)？建議改用資料夾中的「啟動大容量系統.bat」即可存上萬筆！'
+            );
+            if (wantDownload && typeof AppStorage !== 'undefined') {
+                AppStorage.downloadJSON({ assessmentRecords: [record] }, `單筆評估表緊急備份_${serviceTarget}_${today}.json`);
+            }
+        }
     });
 });

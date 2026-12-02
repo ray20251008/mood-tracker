@@ -1,26 +1,28 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await AppStorage.init();
+
     // === 1. API Key 管理 ===
     const apiKeyInput = document.getElementById('apiKey');
     const saveKeyBtn = document.getElementById('saveKeyBtn');
     
     // 讀取已儲存的金鑰
-    const savedKey = localStorage.getItem('geminiApiKey');
+    const savedKey = await AppStorage.getSetting('geminiApiKey', '');
     if (savedKey) {
         apiKeyInput.value = savedKey;
     }
 
-    saveKeyBtn.addEventListener('click', () => {
+    saveKeyBtn.addEventListener('click', async () => {
         const key = apiKeyInput.value.trim();
         if (key) {
-            localStorage.setItem('geminiApiKey', key);
-            alert('API 金鑰已安全儲存於您的瀏覽器中！');
+            await AppStorage.saveSetting('geminiApiKey', key);
+            alert('API 金鑰已安全儲存！');
         } else {
             alert('請輸入有效的 API 金鑰。');
         }
     });
 
     // === 2. 獲取真實資料與動態選單 ===
-    const records = JSON.parse(localStorage.getItem('comprehensiveRecords') || '[]');
+    const records = await AppStorage.getComprehensiveRecords();
     const studentSelect = document.getElementById('studentSelect');
     
     // 從資料庫萃取不重複的學生姓名
@@ -135,8 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // === 4. 待辦事項提醒功能 ===
-    const checkReminders = () => {
-        const assessmentRecords = JSON.parse(localStorage.getItem('assessmentRecords') || '[]');
+    const checkReminders = async () => {
+        const assessmentRecords = await AppStorage.getAssessmentRecords();
         const reminderSection = document.getElementById('reminderSection');
         const today = new Date();
         let alertsHtml = '';
@@ -162,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
             reminderSection.style.display = 'block';
         }
     };
-    checkReminders();
+    await checkReminders();
 
     // === 5. 觸發 Gemini AI 分析 ===
     const generateAiBtn = document.getElementById('generateAiBtn');
