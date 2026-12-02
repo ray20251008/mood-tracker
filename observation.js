@@ -1093,6 +1093,447 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // =========================================================================
+    // 上傳 Word / 照片 AI 自動填表功能
+    // =========================================================================
+    const wordImportModal = document.getElementById('wordImportModal');
+    const openWordImportBtn = document.getElementById('openWordImportBtn');
+    const openWordImportFromListBtn = document.getElementById('openWordImportFromListBtn');
+    const closeWordImportBtn = document.getElementById('closeWordImportBtn');
+    const aiWordApiKeyInput = document.getElementById('aiWordApiKey');
+    const saveWordApiKeyBtn = document.getElementById('saveWordApiKeyBtn');
+    const wordDropzone = document.getElementById('wordDropzone');
+    const wordUploadInput = document.getElementById('wordUploadInput');
+    const uploadedFileChips = document.getElementById('uploadedFileChips');
+    const aiWordRawTextInput = document.getElementById('aiWordRawText');
+    const aiWordRecorderInput = document.getElementById('aiWordRecorder');
+    const aiWordYearInput = document.getElementById('aiWordYear');
+    const runWordAiParseBtn = document.getElementById('runWordAiParseBtn');
+    const clearWordUploadBtn = document.getElementById('clearWordUploadBtn');
+    const wordParseStatus = document.getElementById('wordParseStatus');
+    const wordParsedResultsSection = document.getElementById('wordParsedResultsSection');
+    const wordParsedTitle = document.getElementById('wordParsedTitle');
+    const wordParsedCards = document.getElementById('wordParsedCards');
+    const saveAllParsedObsBtn = document.getElementById('saveAllParsedObsBtn');
+
+    let selectedUploadFiles = [];
+    let aiParsedRecords = [];
+
+    const openWordImportDialog = async () => {
+        const savedKey = await AppStorage.getSetting('geminiApiKey', '');
+        if (savedKey && aiWordApiKeyInput) {
+            aiWordApiKeyInput.value = savedKey;
+        }
+        if (aiWordRecorderInput && !aiWordRecorderInput.value && obsRecorderInput.value.trim()) {
+            aiWordRecorderInput.value = obsRecorderInput.value.trim();
+        }
+        if (aiWordYearInput && !aiWordYearInput.value) {
+            aiWordYearInput.value = String(new Date().getFullYear());
+        }
+        wordImportModal.showModal();
+    };
+
+    if (openWordImportBtn) openWordImportBtn.addEventListener('click', openWordImportDialog);
+    if (openWordImportFromListBtn) openWordImportFromListBtn.addEventListener('click', openWordImportDialog);
+    if (closeWordImportBtn) closeWordImportBtn.addEventListener('click', () => wordImportModal.close());
+
+    if (saveWordApiKeyBtn) {
+        saveWordApiKeyBtn.addEventListener('click', async () => {
+            const key = aiWordApiKeyInput.value.trim();
+            if (!key) {
+                alert('請輸入有效的 Gemini API Key！');
+                return;
+            }
+            await AppStorage.saveSetting('geminiApiKey', key);
+            alert('API 金鑰已安全儲存！（與「AI 分析儀表板」共用）');
+        });
+    }
+
+    const renderUploadedChips = () => {
+        if (!uploadedFileChips) return;
+        if (selectedUploadFiles.length === 0) {
+            uploadedFileChips.innerHTML = '';
+            return;
+        }
+        uploadedFileChips.innerHTML = selectedUploadFiles.map((f, idx) => {
+            const kb = Math.max(1, Math.round(f.size / 1024));
+            return `<span class="file-chip">📎 ${escapeHtml(f.name)} (${kb} KB) <button type="button" data-file-idx="${idx}" style="border:none;background:none;color:#c9302c;cursor:pointer;font-weight:bold;padding:0 2px;">&times;</button></span>`;
+        }).join('');
+        uploadedFileChips.querySelectorAll('button[data-file-idx]').forEach(btn => {
+            btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const idx = Number(btn.dataset.fileIdx);
+                selectedUploadFiles.splice(idx, 1);
+                renderUploadedChips();
+            });
+        });
+    };
+
+    const addUploadFiles = (fileList) => {
+        const incoming = Array.from(fileList || []);
+        incoming.forEach(f => {
+            const dup = selectedUploadFiles.some(x => x.name === f.name && x.size === f.size);
+            if (!dup) selectedUploadFiles.push(f);
+        });
+        renderUploadedChips();
+    };
+
+    if (wordDropzone && wordUploadInput) {
+        wordDropzone.addEventListener('click', () => {
+            wordUploadInput.value = '';
+            wordUploadInput.click();
+        });
+        wordUploadInput.addEventListener('change', (e) => addUploadFiles(e.target.files));
+        wordDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            wordDropzone.classList.add('dragover');
+        });
+        wordDropzone.addEventListener('dragleave', () => wordDropzone.classList.remove('dragover'));
+        wordDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            wordDropzone.classList.remove('dragover');
+            addUploadFiles(e.dataTransfer.files);
+        });
+    }
+
+    if (clearWordUploadBtn) {
+        clearWordUploadBtn.addEventListener('click', () => {
+            selectedUploadFiles = [];
+            aiParsedRecords = [];
+            renderUploadedChips();
+            if (aiWordRawTextInput) aiWordRawTextInput.value = '';
+            if (wordParseStatus) wordParseStatus.style.display = 'none';
+            if (wordParsedResultsSection) wordParsedResultsSection.style.display = 'none';
+            if (wordParsedCards) wordParsedCards.innerHTML = '';
+        });
+    }
+
+    // 內建純瀏覽器 .docx 文字擷取備援（離線或 CDN 載入失敗時仍可讀取 Word）
+    const extractDocxTextFallback = async (arrayBuffer) => {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) {
+                eocdOffset = i;
+                break;
+            }
+        }
+        if (eocdOffset === -1) throw new Error('無法解析此 .docx 檔案結構');
+        const cdSize = view.getUint32(eocdOffset + 12, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        const decoder = new TextDecoder('utf-8');
+        let ptr = cdOffset;
+        const end = cdOffset + cdSize;
+        while (ptr < end) {
+            if (view.getUint32(ptr, true) !== 0x02014b50) break;
+            const compMethod = view.getUint16(ptr + 10, true);
+            const compSize = view.getUint32(ptr + 20, true);
+            const nameLen = view.getUint16(ptr + 28, true);
+            const extraLen = view.getUint16(ptr + 30, true);
+            const commentLen = view.getUint16(ptr + 32, true);
+            const localHeaderOffset = view.getUint32(ptr + 42, true);
+            const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+            if (fileName === 'word/document.xml') {
+                const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+                const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+                const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+                const compressed = bytes.subarray(dataStart, dataStart + compSize);
+                let xmlText = '';
+                if (compMethod === 0) {
+                    xmlText = decoder.decode(compressed);
+                } else if (compMethod === 8 && typeof DecompressionStream !== 'undefined') {
+                    const ds = new DecompressionStream('deflate-raw');
+                    const stream = new Blob([compressed]).stream().pipeThrough(ds);
+                    xmlText = await new Response(stream).text();
+                } else {
+                    throw new Error('瀏覽器不支援離線解壓縮此 Word 檔，請確認網路連線後重試');
+                }
+                const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+                const paras = Array.from(doc.getElementsByTagNameNS('*', 'p'));
+                return paras.map(p => Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join('')).filter(Boolean).join('\n');
+            }
+            ptr += 46 + nameLen + extraLen + commentLen;
+        }
+        throw new Error('Word 檔內找不到 word/document.xml');
+    };
+
+    const readDocxText = async (file) => {
+        const arrayBuffer = await file.arrayBuffer();
+        if (window.mammoth && typeof window.mammoth.extractRawText === 'function') {
+            try {
+                const res = await window.mammoth.extractRawText({ arrayBuffer });
+                if (res && res.value && res.value.trim()) return res.value.trim();
+            } catch (e) {
+                console.warn('mammoth 讀取失敗，改用內建解析器:', e);
+            }
+        }
+        return (await extractDocxTextFallback(arrayBuffer)).trim();
+    };
+
+    const fileToBase64 = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const str = String(reader.result || '');
+            const idx = str.indexOf(',');
+            resolve(idx >= 0 ? str.slice(idx + 1) : str);
+        };
+        reader.onerror = () => reject(new Error(`無法讀取檔案：${file.name}`));
+        reader.readAsDataURL(file);
+    });
+
+    const normalizeParsedObsRecord = (raw, idx, defaultRecorder) => {
+        const todayIso = formatIsoDate(new Date());
+        const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+        const start = isoRe.test(raw.periodStart || '') ? raw.periodStart : todayIso;
+        const end = isoRe.test(raw.periodEnd || '') ? raw.periodEnd : start;
+        const dailyItems = Array.isArray(raw.dailyItems)
+            ? raw.dailyItems
+                .filter(d => d && (d.fact || d.note))
+                .map(d => ({
+                    dateSlot: String(d.dateSlot || '').trim(),
+                    domain: DAILY_DOMAINS.includes(d.domain) ? d.domain : '其他',
+                    tag: DAILY_TAGS.includes(d.tag) ? d.tag : '優勢維持',
+                    fact: String(d.fact || '').trim(),
+                    note: String(d.note || '').trim()
+                }))
+            : [];
+        const peerItems = Array.isArray(raw.peerItems)
+            ? raw.peerItems
+                .filter(p => p && (p.peerName || p.fact))
+                .map(p => ({
+                    peerName: String(p.peerName || '').trim(),
+                    relationType: PEER_RELATIONS.includes(p.relationType) ? p.relationType : '正向連結',
+                    fact: String(p.fact || '').trim(),
+                    strategy: String(p.strategy || '').trim()
+                }))
+            : [];
+        const notifyStatus = Array.isArray(raw.notifyStatus)
+            ? raw.notifyStatus.filter(n => NOTIFY_OPTIONS.includes(n))
+            : [];
+
+        const target = String(raw.serviceTarget || '').trim() || `未命名對象${idx + 1}`;
+        return {
+            id: Date.now() + idx * 10 + Math.floor(Math.random() * 9),
+            serviceTarget: target,
+            recorder: String(raw.recorder || defaultRecorder || '').trim(),
+            periodStart: start <= end ? start : end,
+            periodEnd: start <= end ? end : start,
+            unitName: '瑞翔社區日間作業所',
+            privacyNote: '本紀錄中其他服務使用者一律以代號（○）呈現。',
+            manualAbcIndex: String(raw.manualAbcIndex || '').trim(),
+            linkedSummary: buildSyncSummary(target, start, end),
+            dailyItems,
+            peerItems,
+            healthContext: String(raw.healthContext || '').trim(),
+            summaryAnalysis: String(raw.summaryAnalysis || '').trim(),
+            longTermStrategy: String(raw.longTermStrategy || '').trim(),
+            notifyStatus: notifyStatus.length ? notifyStatus : ['不需通報'],
+            socialWorkerName: '',
+            directorName: '',
+            updatedAt: new Date().toLocaleString()
+        };
+    };
+
+    const renderParsedResultCards = () => {
+        if (!wordParsedCards || !wordParsedResultsSection) return;
+        wordParsedTitle.textContent = `解析完成：共 ${aiParsedRecords.length} 位服務使用者（請勾選要存入的項目，或單筆帶入表單修改）`;
+        wordParsedCards.innerHTML = aiParsedRecords.map((rec, idx) => `
+            <div class="parsed-card">
+                <div class="parsed-card-header">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700; font-size:1rem; color:var(--primary-color); margin:0;">
+                        <input type="checkbox" class="parsed-rec-check" data-idx="${idx}" checked>
+                        <span>${escapeHtml(rec.serviceTarget)}（${escapeHtml(rec.periodStart)} ～ ${escapeHtml(rec.periodEnd)}）</span>
+                    </label>
+                    <button type="button" class="btn-small btn-outline fill-single-parsed-btn" data-idx="${idx}">✏️ 帶入表單檢視修改</button>
+                </div>
+                <div class="parsed-card-meta">
+                    <div><strong>日常觀察：</strong>${rec.dailyItems.length} 筆｜<strong>同儕互動：</strong>${rec.peerItems.length} 位（${escapeHtml(rec.peerItems.map(p => p.peerName).join('、') || '無')}）</div>
+                    ${rec.manualAbcIndex ? `<div style="color:#a71d2a;"><strong>事件索引：</strong>${escapeHtml(rec.manualAbcIndex)}</div>` : ''}
+                    ${rec.summaryAnalysis ? `<div><strong>綜合分析：</strong>${escapeHtml(rec.summaryAnalysis)}</div>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+        wordParsedCards.querySelectorAll('.fill-single-parsed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.idx);
+                const rec = aiParsedRecords[idx];
+                if (!rec) return;
+                populateForm(rec, false);
+                saveDraft();
+                wordImportModal.close();
+                switchTab('form');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        wordParsedResultsSection.style.display = 'block';
+    };
+
+    if (runWordAiParseBtn) {
+        runWordAiParseBtn.addEventListener('click', async () => {
+            const apiKey = (aiWordApiKeyInput?.value || '').trim();
+            if (!apiKey) {
+                alert('請先輸入 Gemini API Key 再進行 AI 解析！（可點上方「免費申請」取得）');
+                aiWordApiKeyInput?.focus();
+                return;
+            }
+            const pastedText = (aiWordRawTextInput?.value || '').trim();
+            if (selectedUploadFiles.length === 0 && !pastedText) {
+                alert('請先上傳 Word 檔（.docx）、文字檔、照片／PDF，或直接貼上觀察紀錄文字！');
+                return;
+            }
+
+            await AppStorage.saveSetting('geminiApiKey', apiKey);
+
+            const defaultYear = Number(aiWordYearInput?.value) || new Date().getFullYear();
+            const defaultRecorder = (aiWordRecorderInput?.value || '').trim();
+
+            runWordAiParseBtn.disabled = true;
+            runWordAiParseBtn.textContent = '⏳ 正在讀取檔案並交由 AI 解析中...';
+            wordParseStatus.style.display = 'block';
+            wordParseStatus.style.background = '#eef7f6';
+            wordParseStatus.style.color = '#245f5d';
+            wordParseStatus.textContent = '📄 步驟 1/2：正在讀取您上傳的檔案內容...';
+            wordParsedResultsSection.style.display = 'none';
+
+            try {
+                const parts = [];
+                const extractedTexts = [];
+
+                for (const file of selectedUploadFiles) {
+                    const lower = file.name.toLowerCase();
+                    if (lower.endsWith('.docx')) {
+                        const txt = await readDocxText(file);
+                        extractedTexts.push(`【Word 檔：${file.name}】\n${txt}`);
+                    } else if (lower.endsWith('.doc')) {
+                        throw new Error(`檔案「${file.name}」為舊版 .doc 格式，請在 Word 中「另存新檔」成 .docx 後再上傳，或直接複製文字貼到下方文字框。`);
+                    } else if (lower.endsWith('.txt')) {
+                        const txt = await file.text();
+                        extractedTexts.push(`【文字檔：${file.name}】\n${txt}`);
+                    } else if (/\.(jpg|jpeg|png|webp|pdf)$/.test(lower)) {
+                        const base64 = await fileToBase64(file);
+                        const mimeType = file.type || (lower.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+                        parts.push({ inline_data: { mime_type: mimeType, data: base64 } });
+                    }
+                }
+
+                if (pastedText) {
+                    extractedTexts.push(`【貼上之文字內容】\n${pastedText}`);
+                }
+
+                const systemInstruction = `你是台灣身心障礙社區日間作業所（瑞翔社區日間作業所）的專業社工與教保員紀錄整理助手。
+請閱讀使用者提供的 Word 紀錄、文字或紙本照片，將內容依「每一位服務使用者」拆分整理成標準的《服務觀察紀錄表》JSON 格式。
+
+請嚴格遵守以下規則：
+1. 若內容提到多位服務使用者（例如高齊、育萱、芷嫻、祐豪、宇彤等），請為「每一位」各產出一筆獨立紀錄（注意：若內文以姓氏＋○如「高○、育○、芷○、祐○、宇○」表示，且同文件他處有全名如「高齊、育萱、芷嫻、祐豪、宇彤」，請將該人的 serviceTarget 填為全名；若全篇都只有代號則保留該代號）。
+2. 隱私遮蔽原則：在「某一位」服務使用者的紀錄內文（dailyItems、peerItems、manualAbcIndex、summaryAnalysis、longTermStrategy）中，提到「其他」同儕時，一律以「姓氏或名第一字＋○」（例如：宇○、祐○、芷○、高○、育○）呈現，不可寫出其他人的全名！
+3. 日期推算：若僅寫月/日（例如 11/23、11/24），請以西元 ${defaultYear} 年補齊為 YYYY-MM-DD（如 ${defaultYear}-11-23）。
+4. 零重複原則：重大情緒衝突（打人、摔東西、丟物品、大聲叫喊斥責、威脅言語等）請以 1～2 句精簡摘要放入 manualAbcIndex，不要把整個 ABC 過程重複複製貼到每一欄。
+5. dailyItems[].domain 必須嚴格從以下擇一：${DAILY_DOMAINS.join('、')}。
+6. dailyItems[].tag 必須嚴格從以下擇一：${DAILY_TAGS.join('、')}。
+7. peerItems[].relationType 必須嚴格從以下擇一：${PEER_RELATIONS.join('、')}。
+8. notifyStatus 陣列元素必須嚴格從以下擇一或複選：${NOTIFY_OPTIONS.join('、')}（若有重大衝突請包含「已在情緒表通報」，無則填「不需通報」）。
+9. 請忠於原文事實，不要捏造原文沒發生的事件，但可將原文括號內的觀察心得整理進 note、peerItems.strategy、summaryAnalysis 與 longTermStrategy。
+
+請只回傳合法的 JSON 物件，結構如下：
+{
+  "records": [
+    {
+      "serviceTarget": "服務使用者姓名",
+      "periodStart": "YYYY-MM-DD",
+      "periodEnd": "YYYY-MM-DD",
+      "manualAbcIndex": "若有重大衝突寫簡短一行索引，無則空字串",
+      "dailyItems": [
+        { "dateSlot": "11/23 上午", "domain": "作業參與", "tag": "優勢維持", "fact": "客觀事實", "note": "備註或空字串" }
+      ],
+      "peerItems": [
+        { "peerName": "宇○", "relationType": "正向連結", "fact": "日常互動事實", "strategy": "引導或機會教育策略" }
+      ],
+      "healthContext": "近期身心或環境背景（無則空字串）",
+      "summaryAnalysis": "整期綜合分析",
+      "longTermStrategy": "1. ...\n2. ...\n3. ...",
+      "notifyStatus": ["不需通報"]
+    }
+  ]
+}`;
+
+                const promptText = systemInstruction + (extractedTexts.length ? `\n\n以下是紀錄內容：\n\n${extractedTexts.join('\n\n---\n\n')}` : '\n\n請直接辨識並整理附圖／附件中的觀察紀錄內容。');
+                parts.unshift({ text: promptText });
+
+                wordParseStatus.textContent = '🤖 步驟 2/2：正在呼叫 Gemini AI 分析並依服務對象分類填表（約 5～15 秒）...';
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts }],
+                        generationConfig: {
+                            responseMimeType: 'application/json',
+                            temperature: 0.2
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    let errMsg = `HTTP ${response.status}`;
+                    try {
+                        const errJson = await response.json();
+                        errMsg = errJson.error?.message || errMsg;
+                    } catch (e) {}
+                    throw new Error(errMsg);
+                }
+
+                const result = await response.json();
+                const rawOut = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleaned = rawOut.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+                const parsedObj = JSON.parse(cleaned);
+                const list = Array.isArray(parsedObj) ? parsedObj : (Array.isArray(parsedObj.records) ? parsedObj.records : []);
+
+                if (list.length === 0) {
+                    throw new Error('AI 未能從檔案中辨識出任何服務觀察紀錄，請確認檔案內容是否清晰完整。');
+                }
+
+                aiParsedRecords = list.map((item, idx) => normalizeParsedObsRecord(item, idx, defaultRecorder));
+                wordParseStatus.style.background = '#e6f6ec';
+                wordParseStatus.style.color = '#1e7e34';
+                wordParseStatus.textContent = `✅ 解析成功！共整理出 ${aiParsedRecords.length} 位服務使用者的紀錄，請在下方預覽確認後一鍵存入。`;
+                renderParsedResultCards();
+            } catch (err) {
+                console.error('AI 解析 Word/照片失敗:', err);
+                wordParseStatus.style.background = '#fdecea';
+                wordParseStatus.style.color = '#a71d2a';
+                wordParseStatus.textContent = `❌ 解析失敗：${err.message || err}`;
+            } finally {
+                runWordAiParseBtn.disabled = false;
+                runWordAiParseBtn.textContent = '✨ 開始 AI 解析並依個案分類';
+            }
+        });
+    }
+
+    if (saveAllParsedObsBtn) {
+        saveAllParsedObsBtn.addEventListener('click', async () => {
+            const checkedIndices = Array.from(wordParsedCards.querySelectorAll('.parsed-rec-check:checked'))
+                .map(el => Number(el.dataset.idx));
+            if (checkedIndices.length === 0) {
+                alert('請至少勾選一筆要存入的紀錄！');
+                return;
+            }
+            const toAdd = checkedIndices.map(i => aiParsedRecords[i]).filter(Boolean);
+            try {
+                observationRecords = observationRecords.concat(toAdd);
+                await AppStorage.saveServiceObservationRecords(observationRecords);
+                await loadAllData();
+                wordImportModal.close();
+                switchTab('list');
+                alert(`✅ 已成功將 ${toAdd.length} 筆服務觀察紀錄存入資料庫！\n（對象：${toAdd.map(r => r.serviceTarget).join('、')}）\n您現在可以直接點「🖨️ 檢視／列印」或「✏️ 編輯」。`);
+            } catch (err) {
+                alert('存入資料庫失敗：' + (err.message || err));
+            }
+        });
+    }
+
+    // =========================================================================
     // 初始化
     // =========================================================================
     await AppStorage.init();
