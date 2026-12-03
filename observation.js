@@ -1101,6 +1101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closeWordImportBtn = document.getElementById('closeWordImportBtn');
     const aiWordApiKeyInput = document.getElementById('aiWordApiKey');
     const saveWordApiKeyBtn = document.getElementById('saveWordApiKeyBtn');
+    const testWordApiKeyBtn = document.getElementById('testWordApiKeyBtn');
     const wordDropzone = document.getElementById('wordDropzone');
     const wordUploadInput = document.getElementById('wordUploadInput');
     const uploadedFileChips = document.getElementById('uploadedFileChips');
@@ -1108,6 +1109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const aiWordRecorderInput = document.getElementById('aiWordRecorder');
     const aiWordYearInput = document.getElementById('aiWordYear');
     const runWordAiParseBtn = document.getElementById('runWordAiParseBtn');
+    const runWordLocalParseBtn = document.getElementById('runWordLocalParseBtn');
     const clearWordUploadBtn = document.getElementById('clearWordUploadBtn');
     const wordParseStatus = document.getElementById('wordParseStatus');
     const wordParsedResultsSection = document.getElementById('wordParsedResultsSection');
@@ -1281,6 +1283,137 @@ document.addEventListener('DOMContentLoaded', async () => {
         reader.readAsDataURL(file);
     });
 
+    // 上傳照片前自動壓縮瘦身（最大邊 1280px、JPEG 0.78），避免多張原圖造成上傳逾時或 Failed to fetch
+    const compressImageToBase64 = (file, maxDim = 1280, quality = 0.78) => new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                URL.revokeObjectURL(url);
+                const commaIdx = dataUrl.indexOf(',');
+                resolve({ mime_type: 'image/jpeg', data: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl });
+            } catch (e) {
+                URL.revokeObjectURL(url);
+                fileToBase64(file)
+                    .then(data => resolve({ mime_type: file.type || 'image/jpeg', data }))
+                    .catch(reject);
+            }
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            fileToBase64(file)
+                .then(data => resolve({ mime_type: file.type || 'image/jpeg', data }))
+                .catch(reject);
+        };
+        img.src = url;
+    });
+
+    const fetchWithTimeout = async (url, options = {}, timeoutMs = 45000) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
+    const discoverGeminiModelsForKey = async (apiKey) => {
+        const res = await fetchWithTimeout(
+            `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`,
+            { method: 'GET' },
+            15000
+        );
+        if (!res.ok) {
+            let msg = `HTTP ${res.status}`;
+            try {
+                const j = await res.json();
+                msg = j.error?.message || msg;
+            } catch (e) {}
+            const err = new Error(msg);
+            err.status = res.status;
+            throw err;
+        }
+        const data = await res.json();
+        const rawModels = Array.isArray(data.models) ? data.models : [];
+
+        const usable = rawModels
+            .filter(m => {
+                const name = String(m.name || '').replace(/^models\//, '');
+                const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+                if (!methods.includes('generateContent')) return false;
+                if (!/^gemini-/i.test(name)) return false;
+                if (/embedding|imagen|veo|tts|audio|robotics|computer-use|deep-research|aqa|lyria|live|image/i.test(name)) return false;
+                return true;
+            })
+            .map(m => String(m.name || '').replace(/^models\//, ''));
+
+        const scoreModel = (name) => {
+            const lower = name.toLowerCase();
+            if (lower === 'gemini-flash-latest') return 9000;
+            const verMatch = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
+            const major = verMatch ? Number(verMatch[1]) : 0;
+            const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
+            let score = major * 1000 + minor * 100;
+            if (lower.includes('flash') && !lower.includes('lite')) score += 60;
+            else if (lower.includes('flash-lite')) score += 50;
+            else if (lower.includes('pro')) score += 20;
+            if (lower.includes('preview') || lower.includes('exp')) score -= 80;
+            return score;
+        };
+
+        return [...new Set(usable)].sort((a, b) => scoreModel(b) - scoreModel(a)).slice(0, 8);
+    };
+
+    if (testWordApiKeyBtn) {
+        testWordApiKeyBtn.addEventListener('click', async () => {
+            const apiKey = (aiWordApiKeyInput?.value || '').trim();
+            if (!apiKey) {
+                alert('請先貼上 Gemini API Key 再測試連線！');
+                aiWordApiKeyInput?.focus();
+                return;
+            }
+            wordParseStatus.style.display = 'block';
+            wordParseStatus.style.background = '#eef7f6';
+            wordParseStatus.style.color = '#245f5d';
+            wordParseStatus.textContent = '🔌 正在測試與 Google Gemini API 的連線與可用模型...';
+            testWordApiKeyBtn.disabled = true;
+            try {
+                const models = await discoverGeminiModelsForKey(apiKey);
+                await AppStorage.saveSetting('geminiApiKey', apiKey);
+                wordParseStatus.style.background = '#e6f6ec';
+                wordParseStatus.style.color = '#1e7e34';
+                wordParseStatus.textContent = models.length
+                    ? `✅ 連線正常！您的金鑰目前可用模型：${models.slice(0, 5).join('、')}`
+                    : '⚠️ 連線成功，但未查到可用的 Gemini 文字模型。';
+            } catch (err) {
+                wordParseStatus.style.background = '#fdecea';
+                wordParseStatus.style.color = '#a71d2a';
+                const isNet = err.name === 'AbortError' || /Failed to fetch|NetworkError/i.test(String(err.message || err));
+                wordParseStatus.textContent = isNet
+                    ? '❌ 無法連線到 Google Gemini 伺服器（Failed to fetch）：可能是目前網路環境／防火牆阻擋或斷線。建議改用「⚡ 免連網本機解析（Word／文字）」或改連手機熱點後再試！'
+                    : `❌ API 金鑰或伺服器回應錯誤：${err.message || err}`;
+            } finally {
+                testWordApiKeyBtn.disabled = false;
+            }
+        });
+    }
+
     const normalizeParsedObsRecord = (raw, idx, defaultRecorder) => {
         const todayIso = formatIsoDate(new Date());
         const isoRe = /^\d{4}-\d{2}-\d{2}$/;
@@ -1411,10 +1544,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     } else if (lower.endsWith('.txt')) {
                         const txt = await file.text();
                         extractedTexts.push(`【文字檔：${file.name}】\n${txt}`);
-                    } else if (/\.(jpg|jpeg|png|webp|pdf)$/.test(lower)) {
+                    } else if (/\.pdf$/i.test(lower)) {
                         const base64 = await fileToBase64(file);
-                        const mimeType = file.type || (lower.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
-                        parts.push({ inline_data: { mime_type: mimeType, data: base64 } });
+                        parts.push({ inline_data: { mime_type: 'application/pdf', data: base64 } });
+                    } else if (/\.(jpg|jpeg|png|webp)$/i.test(lower)) {
+                        const compressed = await compressImageToBase64(file);
+                        parts.push({ inline_data: compressed });
                     }
                 }
 
@@ -1462,48 +1597,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                 parts.unshift({ text: promptText });
 
                 // 動態向 Google 查詢此 API Key 目前實際可用的最新 Gemini 模型清單
-                const discoverAvailableModels = async () => {
-                    try {
-                        wordParseStatus.textContent = '🔍 步驟 2/3：正在查詢 Google 目前最新可用的 Gemini 模型...';
-                        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
-                        if (!res.ok) return [];
-                        const data = await res.json();
-                        const rawModels = Array.isArray(data.models) ? data.models : [];
-
-                        const usable = rawModels
-                            .filter(m => {
-                                const name = String(m.name || '').replace(/^models\//, '');
-                                const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
-                                if (!methods.includes('generateContent')) return false;
-                                if (!/^gemini-/i.test(name)) return false;
-                                if (/embedding|imagen|veo|tts|audio|robotics|computer-use|deep-research|aqa|lyria|live|thinking-exp|image/i.test(name)) return false;
-                                return true;
-                            })
-                            .map(m => String(m.name || '').replace(/^models\//, ''));
-
-                        const scoreModel = (name) => {
-                            const lower = name.toLowerCase();
-                            const verMatch = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
-                            const major = verMatch ? Number(verMatch[1]) : 0;
-                            const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
-                            let score = major * 1000 + minor * 100;
-                            if (lower === 'gemini-flash-latest') score += 3500;
-                            else if (lower.includes('flash') && !lower.includes('lite')) score += 60;
-                            else if (lower.includes('flash-lite')) score += 45;
-                            else if (lower.includes('pro')) score += 30;
-                            if (lower.includes('preview') || lower.includes('exp')) score -= 5;
-                            return score;
-                        };
-
-                        const unique = [...new Set(usable)].sort((a, b) => scoreModel(b) - scoreModel(a));
-                        return unique.slice(0, 8);
-                    } catch (e) {
-                        console.warn('查詢可用模型清單失敗，改用預設清單:', e);
-                        return [];
+                let discoveredModels = [];
+                let discoveryNetError = false;
+                try {
+                    wordParseStatus.textContent = '🔍 步驟 2/3：正在查詢 Google 目前最新可用的 Gemini 模型...';
+                    discoveredModels = await discoverGeminiModelsForKey(apiKey);
+                } catch (e) {
+                    console.warn('查詢可用模型清單失敗:', e);
+                    if (e.status === 400 || e.status === 401 || e.status === 403 || /API[_ ]?key/i.test(String(e.message || ''))) {
+                        throw new Error(`API 金鑰無效或無權限：${e.message}`);
                     }
-                };
+                    if (e.name === 'AbortError' || /Failed to fetch|NetworkError/i.test(String(e.message || ''))) {
+                        discoveryNetError = true;
+                    }
+                }
 
-                const discoveredModels = await discoverAvailableModels();
                 const fallbackDefaults = [
                     'gemini-flash-latest',
                     'gemini-2.5-flash',
@@ -1522,22 +1630,34 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const modelName = modelCandidates[mIdx];
 
                     if (mIdx === 0) {
-                        wordParseStatus.textContent = `🤖 步驟 3/3：正在呼叫最新模型 (${modelName}) 分析並分類填表（約 5～15 秒）...`;
+                        wordParseStatus.textContent = `🤖 步驟 3/3：正在呼叫最新模型 (${modelName}) 分析並分類填表（約 5～20 秒）...`;
                     } else {
-                        wordParseStatus.textContent = `🔄 上一個模型目前忙碌，自動切換可用模型 (${modelName}) 解析中...`;
+                        wordParseStatus.textContent = `🔄 上一個模型無法完成，自動切換下一個可用模型 (${modelName}) 解析中...`;
                     }
 
-                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts }],
-                            generationConfig: {
-                                responseMimeType: 'application/json',
-                                temperature: 0.2
-                            }
-                        })
-                    });
+                    let response;
+                    try {
+                        response = await fetchWithTimeout(
+                            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                            {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    contents: [{ parts }],
+                                    generationConfig: {
+                                        responseMimeType: 'application/json',
+                                        temperature: 0.2
+                                    }
+                                })
+                            },
+                            45000
+                        );
+                    } catch (netErr) {
+                        const reason = netErr.name === 'AbortError' ? '逾時' : '連線中斷';
+                        lastErrorMsg = netErr.message || reason;
+                        failedModels.push(`${modelName}(${reason})`);
+                        continue;
+                    }
 
                     if (response.ok) {
                         result = await response.json();
@@ -1558,14 +1678,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                         throw new Error(`API 金鑰驗證失敗：${errMsg}`);
                     }
 
-                    const canFallback = response.status === 429 || response.status === 503 || response.status === 500 || response.status === 404 || response.status === 400 || /high demand|overload|unavailable|quota|not found|limit/i.test(errMsg);
+                    const canFallback = response.status === 429 || response.status === 503 || response.status === 500 || response.status === 502 || response.status === 504 || response.status === 404 || response.status === 400 || /high demand|overload|unavailable|quota|not found|limit/i.test(errMsg);
                     if (!canFallback) {
                         throw new Error(errMsg);
                     }
                 }
 
                 if (!result) {
-                    throw new Error(`已依序嘗試 ${failedModels.join(' → ')} 均暫時忙碌或額度受限（最後訊息：${lastErrorMsg}），請稍候再試。`);
+                    if (discoveryNetError && failedModels.every(s => s.includes('連線中斷') || s.includes('逾時'))) {
+                        throw new Error(`目前瀏覽器無法連上 Google Gemini API（${failedModels.join(' → ')}），可能是公司網路／防火牆阻擋或圖片過多。建議：1) 改傳 Word 檔（.docx）並點「⚡ 免連網本機解析」；2) 一次改傳 1～2 張照片或改連手機熱點；3) 點上方「🔌 測試連線」確認網路狀態。`);
+                    }
+                    throw new Error(`已依序嘗試 ${failedModels.join(' → ')} 均無法完成（最後訊息：${lastErrorMsg}）。若是照片多張可先分批每次傳 1～2 張，或傳 Word 檔用「⚡ 免連網本機解析」。`);
                 }
 
                 const rawOut = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -1589,7 +1712,283 @@ document.addEventListener('DOMContentLoaded', async () => {
                 wordParseStatus.textContent = `❌ 解析失敗：${err.message || err}`;
             } finally {
                 runWordAiParseBtn.disabled = false;
-                runWordAiParseBtn.textContent = '✨ 開始 AI 解析並依個案分類';
+                runWordAiParseBtn.textContent = '✨ AI 解析（支援 Word／照片／PDF）';
+            }
+        });
+    }
+
+    // =========================================================================
+    // 免連網本機解析（專為 Word .docx 與純文字設計，不依賴任何外部 API）
+    // =========================================================================
+    const parseObservationLocally = (fullText, defaultYear, defaultRecorder) => {
+        const knownTargets = new Map();
+        // 從現有資料庫學習已知服務使用者全名（例如 高齊 -> 高○）
+        const addKnownName = (fullName) => {
+            const clean = String(fullName || '').trim();
+            if (clean.length >= 2 && clean.length <= 4 && /^[\u4e00-\u9fff]+$/.test(clean)) {
+                knownTargets.set(clean[0] + '○', clean);
+                if (clean.length === 3) {
+                    knownTargets.set(clean[1] + '○', clean);
+                }
+            }
+        };
+        comprehensiveRecords.forEach(r => addKnownName(r.serviceTarget));
+        observationRecords.forEach(r => addKnownName(r.serviceTarget));
+        ['高齊', '育萱', '芷嫻', '祐豪', '宇彤'].forEach(addKnownName);
+
+        // 也偵測內文中出現的「X○」代號
+        const aliasMatches = fullText.match(/[\u4e00-\u9fff][○◯〇]/g) || [];
+        const activePeople = new Map(); // fullName -> { aliases: Set, dates: Set, dailyItems: [], peerMap: Map, abcNotes: [] }
+
+        const resolveToPerson = (token) => {
+            const norm = token.replace(/[◯〇]/g, '○');
+            if (knownTargets.has(norm)) return knownTargets.get(norm);
+            return norm;
+        };
+
+        // 先找出內文提及的所有人
+        const ensurePerson = (name) => {
+            if (!activePeople.has(name)) {
+                const aliases = new Set([name]);
+                for (const [al, full] of knownTargets.entries()) {
+                    if (full === name) aliases.add(al);
+                }
+                if (name.length >= 2 && !name.endsWith('○')) {
+                    aliases.add(name[0] + '○');
+                }
+                activePeople.set(name, {
+                    name,
+                    aliases: Array.from(aliases),
+                    dates: new Set(),
+                    dailyItems: [],
+                    peerMap: new Map(),
+                    abcNotes: [],
+                    notes: []
+                });
+            }
+            return activePeople.get(name);
+        };
+
+        aliasMatches.forEach(al => ensurePerson(resolveToPerson(al)));
+        for (const full of new Set(knownTargets.values())) {
+            if (fullText.includes(full)) ensurePerson(full);
+        }
+
+        if (activePeople.size === 0) {
+            return [];
+        }
+
+        const lines = fullText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let currentDateIso = formatIsoDate(new Date());
+        let currentDateLabel = '';
+        let currentSection = '';
+        let inPeerSection = false;
+        let currentPeerHeader = null; // [personA, personB]
+
+        const detectDomain = (text) => {
+            if (/打掃|清潔|拖地|掃地|廚房|玻璃屋/.test(text)) return '清潔／責任分工';
+            if (/班會|聯絡簿|提問|分享|菜單/.test(text)) return '班會／團體參與';
+            if (/午餐|用餐|吃飯|整理個人物品|平板|自理/.test(text)) return '生活自理';
+            if (/紙張|盒子|身後|歸還|界線|碰撞|借|拿取/.test(text)) return '物品與個人界線';
+            if (/書寫|寫字|作業|金紙|橡皮筋|直尺/.test(text)) return '作業參與';
+            return '其他';
+        };
+
+        const detectTag = (text) => {
+            if (/頭痛|不舒服|哭泣|生氣|情緒/.test(text) && !/大聲|摔|丟|殺|死/.test(text)) return '身心前兆';
+            if (/提升|進步|降低|主動選擇|解決問題|逐漸建立|大幅下降/.test(text)) return '進步亮點';
+            if (/斥責|叫喊|摔|丟|碰撞|不穩定|退回|界線|提醒|未明確|不知道|拒絕/.test(text)) return '需日常引導';
+            return '優勢維持';
+        };
+
+        const maskOthers = (text, selfName) => {
+            let out = text;
+            for (const [otherName] of activePeople.entries()) {
+                if (otherName === selfName || otherName.endsWith('○')) continue;
+                const masked = otherName[0] + '○';
+                out = out.split(otherName).join(masked);
+            }
+            return out;
+        };
+
+        const findMentionedPeople = (text) => {
+            const found = [];
+            for (const [name, p] of activePeople.entries()) {
+                if (p.aliases.some(al => text.includes(al))) {
+                    found.push(name);
+                }
+            }
+            return found;
+        };
+
+        lines.forEach(line => {
+            // 日期偵測，例如 11/23、11/24、115/11/23、2026-11-23
+            const dateMatch = line.match(/(?:(\d{3,4})[\/\-年])?(\d{1,2})[\/\-月](\d{1,2})/);
+            if (dateMatch && line.length < 40) {
+                let y = defaultYear;
+                if (dateMatch[1]) {
+                    const rawY = Number(dateMatch[1]);
+                    y = rawY < 1911 ? rawY + 1911 : rawY;
+                }
+                const m = String(Number(dateMatch[2])).padStart(2, '0');
+                const d = String(Number(dateMatch[3])).padStart(2, '0');
+                currentDateIso = `${y}-${m}-${d}`;
+                currentDateLabel = `${Number(dateMatch[2])}/${Number(dateMatch[3])}`;
+                if (/同儕互動/.test(line)) inPeerSection = true;
+                else if (/服務觀察/.test(line)) inPeerSection = false;
+                return;
+            }
+
+            // 章節標題偵測
+            if (/^[一二三四五六七八九十]+[、.]/.test(line)) {
+                currentSection = line.replace(/^[一二三四五六七八九十]+[、.]\s*/, '');
+                inPeerSection = /同儕互動/.test(currentSection);
+                currentPeerHeader = null;
+                return;
+            }
+
+            // 同儕子標題偵測，例如「育○與祐○：」「高○與其他成員：」
+            if (inPeerSection) {
+                const pairMatch = line.match(/^[\s>➢•\-]*([^\s：:]+)[與和跟]([^\s：:]+)[：:]?$/);
+                if (pairMatch) {
+                    const p1List = findMentionedPeople(pairMatch[1]);
+                    const p2List = findMentionedPeople(pairMatch[2]);
+                    currentPeerHeader = { p1: p1List[0] || null, p2: p2List[0] || null };
+                    return;
+                }
+            }
+
+            const cleanLine = line.replace(/^[➢•\-\*\d]+[.\s、]*/, '').trim();
+            if (!cleanLine || cleanLine.length < 4) return;
+
+            const mentioned = findMentionedPeople(cleanLine);
+            if (inPeerSection && currentPeerHeader && currentPeerHeader.p1) {
+                const p1 = currentPeerHeader.p1;
+                const p2 = currentPeerHeader.p2 || mentioned.find(n => n !== p1);
+                if (p1 && p2 && activePeople.has(p1) && activePeople.has(p2)) {
+                    const relType = /制止|提醒|界線|勾手|老婆|衝突|摔|丟/.test(cleanLine)
+                        ? '界線磨合'
+                        : (/未明確|拒絕|練習/.test(cleanLine) ? '需引導協助' : '正向連結');
+                    const addPeerInfo = (owner, other) => {
+                        const personObj = activePeople.get(owner);
+                        const otherMask = other.endsWith('○') ? other : (other[0] + '○');
+                        const prev = personObj.peerMap.get(otherMask) || { peerName: otherMask, relationType: relType, fact: '', strategy: '' };
+                        const parenMatch = cleanLine.match(/[（(]([^）)]+)[）)]/);
+                        const factPart = maskOthers(cleanLine.replace(/[（(][^）)]+[）)]/g, '').trim(), owner);
+                        const stratPart = parenMatch ? maskOthers(parenMatch[1].trim(), owner) : '';
+                        prev.fact = prev.fact ? `${prev.fact} ${factPart}` : factPart;
+                        if (stratPart) prev.strategy = prev.strategy ? `${prev.strategy}；${stratPart}` : stratPart;
+                        personObj.peerMap.set(otherMask, prev);
+                    };
+                    addPeerInfo(p1, p2);
+                    addPeerInfo(p2, p1);
+                    return;
+                }
+            }
+
+            if (mentioned.length === 0) return;
+
+            const parenMatch = cleanLine.match(/[（(]([^）)]+)[）)]/);
+            const mainFactRaw = cleanLine.replace(/[（(][^）)]+[）)]/g, '').trim();
+            const noteRaw = parenMatch ? parenMatch[1].trim() : '';
+            const isMajorAbc = /大聲斥責|大聲叫喊|摔於地面|丟向|殺死|去死|威脅/.test(cleanLine);
+            const domain = detectDomain(currentSection + ' ' + cleanLine);
+            const tag = detectTag(cleanLine);
+            const slot = [currentDateLabel, currentSection.includes('上午') ? '上午' : (currentSection.includes('下午') ? '下午' : (currentSection.includes('午餐') ? '午餐' : ''))]
+                .filter(Boolean).join(' ') || currentDateLabel || '當日';
+
+            mentioned.forEach(personName => {
+                const p = activePeople.get(personName);
+                p.dates.add(currentDateIso);
+                const maskedFact = maskOthers(mainFactRaw, personName);
+                const maskedNote = noteRaw ? maskOthers(noteRaw, personName) : '';
+                if (isMajorAbc) {
+                    p.abcNotes.push(`${currentDateLabel ? currentDateLabel + ' ' : ''}${maskedFact}`);
+                }
+                p.dailyItems.push({
+                    dateSlot: slot,
+                    domain,
+                    tag,
+                    fact: maskedFact,
+                    note: maskedNote
+                });
+                if (maskedNote) p.notes.push(maskedNote);
+            });
+        });
+
+        const results = [];
+        let idx = 0;
+        for (const p of activePeople.values()) {
+            const sortedDates = Array.from(p.dates).sort();
+            const periodStart = sortedDates[0] || formatIsoDate(new Date());
+            const periodEnd = sortedDates[sortedDates.length - 1] || periodStart;
+            const hasAbc = p.abcNotes.length > 0;
+            results.push(normalizeParsedObsRecord({
+                serviceTarget: p.name,
+                recorder: defaultRecorder,
+                periodStart,
+                periodEnd,
+                manualAbcIndex: p.abcNotes.join('；'),
+                dailyItems: p.dailyItems,
+                peerItems: Array.from(p.peerMap.values()),
+                healthContext: '',
+                summaryAnalysis: p.notes.length ? p.notes.join('；') : `本期共整理 ${p.dailyItems.length} 筆日常觀察紀錄（本機離線解析，可點「編輯」補充分析）。`,
+                longTermStrategy: '',
+                notifyStatus: hasAbc ? ['已在情緒表通報'] : ['不需通報']
+            }, idx++, defaultRecorder));
+        }
+        return results;
+    };
+
+    if (runWordLocalParseBtn) {
+        runWordLocalParseBtn.addEventListener('click', async () => {
+            const pastedText = (aiWordRawTextInput?.value || '').trim();
+            const textFiles = selectedUploadFiles.filter(f => /\.(docx|txt)$/i.test(f.name));
+            const imageFiles = selectedUploadFiles.filter(f => /\.(jpg|jpeg|png|webp|pdf)$/i.test(f.name));
+
+            if (textFiles.length === 0 && !pastedText) {
+                if (imageFiles.length > 0) {
+                    alert('您目前上傳的是「照片／PDF」，本機離線解析只支援 Word（.docx）或文字檔！\n\n照片辨識請點左側「✨ AI 解析」，或將照片文字貼到上方文字框即可免連網解析。');
+                } else {
+                    alert('請先上傳 Word 檔（.docx）、文字檔（.txt），或直接貼上觀察紀錄文字！');
+                }
+                return;
+            }
+
+            const defaultYear = Number(aiWordYearInput?.value) || new Date().getFullYear();
+            const defaultRecorder = (aiWordRecorderInput?.value || '').trim();
+            wordParseStatus.style.display = 'block';
+            wordParseStatus.style.background = '#eef7f6';
+            wordParseStatus.style.color = '#245f5d';
+            wordParseStatus.textContent = '⚡ 正在本機直接讀取 Word／文字並依個案分類（完全不需連網）...';
+            wordParsedResultsSection.style.display = 'none';
+
+            try {
+                const chunks = [];
+                for (const file of textFiles) {
+                    if (file.name.toLowerCase().endsWith('.docx')) {
+                        chunks.push(await readDocxText(file));
+                    } else {
+                        chunks.push(await file.text());
+                    }
+                }
+                if (pastedText) chunks.push(pastedText);
+
+                const fullText = chunks.join('\n\n');
+                const parsedList = parseObservationLocally(fullText, defaultYear, defaultRecorder);
+                if (parsedList.length === 0) {
+                    throw new Error('本機解析未能從文字中偵測到服務對象姓名（或 X○ 代號），請確認文字內包含姓名／代號，或改用「✨ AI 解析」。');
+                }
+
+                aiParsedRecords = parsedList;
+                wordParseStatus.style.background = '#e6f6ec';
+                wordParseStatus.style.color = '#1e7e34';
+                wordParseStatus.textContent = `✅ 本機離線解析成功！完全免連網、共拆出 ${aiParsedRecords.length} 位服務使用者的紀錄，請在下方預覽確認後一鍵存入。`;
+                renderParsedResultCards();
+            } catch (err) {
+                wordParseStatus.style.background = '#fdecea';
+                wordParseStatus.style.color = '#a71d2a';
+                wordParseStatus.textContent = `❌ 本機解析失敗：${err.message || err}`;
             }
         });
     }

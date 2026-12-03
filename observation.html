@@ -881,6 +881,7 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <input type="password" id="aiWordApiKey" placeholder="貼上您的 Gemini API Key（AIza...）" style="flex: 1; min-width: 220px; padding: 8px 10px;">
                     <button type="button" class="btn-small" id="saveWordApiKeyBtn">儲存金鑰</button>
+                    <button type="button" class="btn-small btn-outline" id="testWordApiKeyBtn">🔌 測試連線</button>
                 </div>
             </div>
 
@@ -909,7 +910,8 @@
             </div>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <button type="button" class="btn-ai-import" id="runWordAiParseBtn" style="flex: 1; min-width: 220px;">✨ 開始 AI 解析並依個案分類</button>
+                <button type="button" class="btn-ai-import" id="runWordAiParseBtn" style="flex: 1; min-width: 210px;">✨ AI 解析（支援 Word／照片／PDF）</button>
+                <button type="button" class="btn-small" id="runWordLocalParseBtn" style="background-color: #2b7a78; padding: 10px 14px; font-size: 0.92rem;">⚡ 免連網本機解析（Word／文字）</button>
                 <button type="button" class="btn-small btn-outline" id="clearWordUploadBtn">清除重選</button>
             </div>
 
