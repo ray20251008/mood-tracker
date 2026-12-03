@@ -1283,8 +1283,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         reader.readAsDataURL(file);
     });
 
-    // 上傳照片前自動壓縮瘦身（最大邊 1280px、JPEG 0.78），避免多張原圖造成上傳逾時或 Failed to fetch
-    const compressImageToBase64 = (file, maxDim = 1280, quality = 0.78) => new Promise((resolve, reject) => {
+    // 上傳照片前自動壓縮瘦身（最大邊 1024px、JPEG 0.75），加速視覺辨識並避免逾時
+    const compressImageToBase64 = (file, maxDim = 1024, quality = 0.75) => new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
@@ -1365,19 +1365,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const scoreModel = (name) => {
             const lower = name.toLowerCase();
-            if (lower === 'gemini-flash-latest') return 9000;
+            if (/^gemini-3\.8-flash$/.test(lower)) return 10000;
             const verMatch = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
             const major = verMatch ? Number(verMatch[1]) : 0;
             const minor = verMatch && verMatch[2] ? Number(verMatch[2]) : 0;
-            let score = major * 1000 + minor * 100;
-            if (lower.includes('flash') && !lower.includes('lite')) score += 60;
-            else if (lower.includes('flash-lite')) score += 50;
-            else if (lower.includes('pro')) score += 20;
-            if (lower.includes('preview') || lower.includes('exp')) score -= 80;
-            return score;
+            if (lower.includes('flash')) {
+                let score = 7000 + major * 200 + minor * 20;
+                if (lower === 'gemini-flash-latest') score = 8200;
+                if (lower.includes('lite')) score += 10;
+                if (lower.includes('preview') || lower.includes('exp')) score -= 150;
+                return score;
+            }
+            if (lower.includes('hydrogen')) return 6500;
+            return major * 500 + minor * 50;
         };
 
-        return [...new Set(usable)].sort((a, b) => scoreModel(b) - scoreModel(a)).slice(0, 8);
+        return [...new Set(usable)].sort((a, b) => scoreModel(b) - scoreModel(a)).slice(0, 12);
     };
 
     if (testWordApiKeyBtn) {
@@ -1613,9 +1616,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 const fallbackDefaults = [
+                    'gemini-3.8-flash',
                     'gemini-flash-latest',
-                    'gemini-2.5-flash',
-                    'gemini-2.5-flash-lite'
+                    'gemini-2.5-flash-lite',
+                    'gemini-2.5-flash'
                 ];
                 const modelCandidates = discoveredModels.length > 0
                     ? discoveredModels
@@ -1626,38 +1630,62 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let lastErrorMsg = '';
                 const failedModels = [];
 
+                const requestModelOnce = async (modelName, disableThinking) => {
+                    const genConfig = {
+                        responseMimeType: 'application/json',
+                        temperature: 0.2
+                    };
+                    if (disableThinking) {
+                        genConfig.thinkingConfig = { thinkingBudget: 0 };
+                    }
+                    return await fetchWithTimeout(
+                        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts }],
+                                generationConfig: genConfig
+                            })
+                        },
+                        90000
+                    );
+                };
+
                 for (let mIdx = 0; mIdx < modelCandidates.length; mIdx++) {
                     const modelName = modelCandidates[mIdx];
-
-                    if (mIdx === 0) {
-                        wordParseStatus.textContent = `🤖 步驟 3/3：正在呼叫最新模型 (${modelName}) 分析並分類填表（約 5～20 秒）...`;
-                    } else {
-                        wordParseStatus.textContent = `🔄 上一個模型無法完成，自動切換下一個可用模型 (${modelName}) 解析中...`;
-                    }
+                    let elapsedSec = 0;
+                    const baseMsg = mIdx === 0
+                        ? `🤖 步驟 3/3：正在呼叫 ${modelName} 快速解析中`
+                        : `🔄 自動切換模型 ${modelName} 解析中`;
+                    wordParseStatus.textContent = `${baseMsg}（請稍候，約需 10～30 秒）...`;
+                    const tickTimer = setInterval(() => {
+                        elapsedSec += 1;
+                        wordParseStatus.textContent = `${baseMsg}（已等待 ${elapsedSec} 秒，請勿關閉視窗）...`;
+                    }, 1000);
 
                     let response;
                     try {
-                        response = await fetchWithTimeout(
-                            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-                            {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    contents: [{ parts }],
-                                    generationConfig: {
-                                        responseMimeType: 'application/json',
-                                        temperature: 0.2
-                                    }
-                                })
-                            },
-                            45000
-                        );
+                        response = await requestModelOnce(modelName, true);
+                        // 若該模型不支援 thinkingBudget: 0（回傳 400），立即改以預設設定重試同一個模型
+                        if (response.status === 400) {
+                            let peekMsg = '';
+                            try {
+                                const j = await response.clone().json();
+                                peekMsg = j.error?.message || '';
+                            } catch (e) {}
+                            if (/thinking|budget|unknown name/i.test(peekMsg)) {
+                                response = await requestModelOnce(modelName, false);
+                            }
+                        }
                     } catch (netErr) {
-                        const reason = netErr.name === 'AbortError' ? '逾時' : '連線中斷';
+                        clearInterval(tickTimer);
+                        const reason = netErr.name === 'AbortError' ? '逾時(90s)' : '連線中斷';
                         lastErrorMsg = netErr.message || reason;
                         failedModels.push(`${modelName}(${reason})`);
                         continue;
                     }
+                    clearInterval(tickTimer);
 
                     if (response.ok) {
                         result = await response.json();
